@@ -1,0 +1,7 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 2 ترم 2 قسم COMMON.
+إجمالي ساعات الخطة 17.
+CSC213 | Data Mining and Exploration | 3 ساعات | إجباري | المتطلبات السابقة: CSC222
+AI224 | Artificial Intelligence Programming Languages | 3 ساعات | إجباري | المتطلبات السابقة: AI127
+AI225 | Processing Formal and Natural Languages | 3 ساعات | إجباري | المتطلبات السابقة: AI216
+CSC227 | Work-based Professional Project | 6 ساعات | إجباري | المتطلبات السابقة: CSC124 CSC125
+اختياري جامعة GENXXX بساعتين. أكواد البدائل غير محددة في الدليل.

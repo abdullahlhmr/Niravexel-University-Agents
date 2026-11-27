@@ -1,4 +1,4 @@
-ابدأ من [دليل تشغيل نسخة نيرافكسل](START_HERE.md). بيانات الطلبة والمفاتيح ليست ضمن هذه النسخة.
+ابدأ من [دليل تشغيل نسخة نيرافكسل](START_HERE.md). بيانات الطلبة واللائحة مرفقة وتُستورد عند أول تشغيل؛ مفاتيح التشغيل والمحادثات غير مرفقة.
 
 # 🧠 MAS AI Agents — Intelligent Academic Multi-Agent System & Multimodal AI Platform
 
@@ -310,4 +310,3 @@ The selected year, semester, and program determine the available courses and sav
 ## 📄 License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
-

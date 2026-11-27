@@ -6,13 +6,13 @@
     "gemini": ""
   },
   "main_models": {
-    "ollama": "llama3.1:8b",
+    "ollama": "qwen3:4b",
     "groq": "openai/gpt-oss-20b",
     "openrouter": "openrouter/free",
     "gemini": "gemini-flash-lite-latest"
   },
   "router_models": {
-    "ollama": "llama3.2:3b",
+    "ollama": "qwen3:4b",
     "groq": "llama-3.1-8b-instant",
     "openrouter": "openrouter/free",
     "gemini": "gemini-flash-lite-latest"

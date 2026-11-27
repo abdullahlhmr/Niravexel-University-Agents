@@ -1,0 +1,8 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 2 ترم 1 قسم COMMON.
+إجمالي ساعات الخطة 17.
+CSC222 | Algorithms and Data Structure | 2 ساعات | إجباري | المتطلبات السابقة: BAS113
+BAS221 | Modeling and Simulation | 3 ساعات | إجباري | المتطلبات السابقة: CSC124
+CSC214 | Computer Networks and Data Communication | 3 ساعات | إجباري | المتطلبات السابقة: CSC115
+CSC223 | Computer Architecture | 3 ساعات | إجباري | المتطلبات السابقة: CSC115
+AI216 | Machine Learning and Pattern Recognition | 3 ساعات | إجباري | المتطلبات السابقة: AI127
+AI215 | Digital Logic Design | 3 ساعات | إجباري | المتطلبات السابقة: BAS116

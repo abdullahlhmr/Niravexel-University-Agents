@@ -1,0 +1,17 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 3 ترم 1 قسم AI.
+إجمالي ساعات الخطة 18.
+CSC313 | Computer Graphics and Vision | 3 ساعات | إجباري | المتطلبات السابقة: BAS113
+BAS212 | Operations Research | 2 ساعات | إجباري | المتطلبات السابقة: BAS123
+CSC322 | Cloud Architecture and Computing | 3 ساعات | إجباري | المتطلبات السابقة: CSC223
+GEN211 | Intellectual Property | 2 ساعات | إجباري | المتطلبات السابقة: لا يوجد
+AI314 | Agent Based Systems | 2 ساعات | إجباري | المتطلبات السابقة: BAS221
+AI315 | Computational Cognitive Science | 3 ساعات | إجباري | المتطلبات السابقة: BAS221
+AIE31 | Fog Computing | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC322
+AIE32 | Virtual Environment | 3 ساعات | اختياري تخصص | المتطلبات السابقة: AI411
+SEC422 | Cyber Security Risk Management | 3 ساعات | اختياري تخصص | المتطلبات السابقة: SEC411
+AIE431 | Cloud Storage Infrastructure | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC322
+AIE42 | Software Architecture and Interoperability | 3 ساعات | اختياري تخصص | المتطلبات السابقة: AI411 CSC223
+AIE44 | Cloud Strategy Planning and Management | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC322
+AIE45 | New Trends in IoT | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC322
+AIE46 | New Trends in AI | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC322
+يختار الطالب مادة واحدة من بدائل التخصص في هذا الترم.

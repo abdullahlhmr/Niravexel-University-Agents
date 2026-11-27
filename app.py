@@ -796,6 +796,8 @@ def _free_port(start: int, tries: int = 10) -> int:
 
 
 def main():
+    from core.bootstrap import initialize
+    initialize()
     import argparse
     import uvicorn
     p = argparse.ArgumentParser(description="فريق الوكلاء الأكاديمي — AI MAS")

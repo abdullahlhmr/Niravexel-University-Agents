@@ -1,15 +1,17 @@
 @echo off
-chcp 65001 >nul
-title فريق الوكلاء الأكاديمي - AI MAS Hub
 cd /d "%~dp0"
-where python >nul 2>nul
+where py >nul 2>nul
 if errorlevel 1 (
-  echo [X] Python غير مثبت — ثبّته من python.org مع تفعيل خيار Add to PATH ثم أعد المحاولة
-  pause
-  exit /b 1
+  python -m venv .venv
+) else (
+  py -m venv .venv
 )
-echo [*] التأكد من المكتبات (أول مرة فقط قد تأخذ دقائق)...
-python -m pip install -q --disable-pip-version-check -r requirements.txt
-echo [*] تشغيل الخادم... سيفتح المتصفح تلقائياً على http://localhost:8765
-python app.py
+if errorlevel 1 goto failed
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+if errorlevel 1 goto failed
+.venv\Scripts\python.exe app.py
+pause
+exit /b
+:failed
+echo Setup failed. Install Python and check your internet connection, then retry.
 pause

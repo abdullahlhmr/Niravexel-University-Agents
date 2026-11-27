@@ -1,0 +1,14 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 4 ترم 2 قسم BIO.
+إجمالي ساعات الخطة 18.
+BIO421 | Basic Modeling in Biotechnology | 3 ساعات | إجباري | المتطلبات السابقة: AI215 BIO411
+BIO423 | Biometrics | 3 ساعات | إجباري | المتطلبات السابقة: BIO315
+BIO422 | Computational Gene Finding and Genome Assembly | 3 ساعات | إجباري | المتطلبات السابقة: BIO414
+AI424 | Deep Learning | 3 ساعات | إجباري | المتطلبات السابقة: AI216
+BIO425 | Graduation Project in Bioinformatics (II) | 3 ساعات | إجباري | المتطلبات السابقة: BIO415
+CSC312 | Computer Security and Cryptography | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC214 GEN211
+AI315 | Computational Cognitive Science | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BAS221
+BIOE31 | Methods and Applications of Molecular Modeling | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO411
+BIOE42 | Multicellular Life | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+BIOE44 | Recombinant DNA Techniques | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+BIOE46 | New Trends in Bio-Informatics | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+يختار الطالب مادة واحدة من بدائل التخصص في هذا الترم.

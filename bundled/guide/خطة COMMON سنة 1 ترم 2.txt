@@ -1,0 +1,8 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 1 ترم 2 قسم COMMON.
+إجمالي ساعات الخطة 17.
+GEN101 | English (2) | 2 ساعات | إجباري | المتطلبات السابقة: GEN002
+BAS123 | Probability and Statistics | 3 ساعات | إجباري | المتطلبات السابقة: BAS113
+CSC124 | Structural Programming | 3 ساعات | إجباري | المتطلبات السابقة: CSC115
+CSC125 | Database Management Systems | 3 ساعات | إجباري | المتطلبات السابقة: لا يوجد
+BAS126 | Discrete Structures | 3 ساعات | إجباري | المتطلبات السابقة: BAS113
+AI127 | Introduction to Artificial Intelligence | 3 ساعات | إجباري | المتطلبات السابقة: لا يوجد

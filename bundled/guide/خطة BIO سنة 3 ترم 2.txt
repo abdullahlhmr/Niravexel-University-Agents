@@ -1,0 +1,14 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 3 ترم 2 قسم BIO.
+إجمالي ساعات الخطة 16.
+BIO321 | Basic and Population Genetics | 2 ساعات | إجباري | المتطلبات السابقة: BIO315
+AI323 | Computational Neuroscience | 2 ساعات | إجباري | المتطلبات السابقة: AI216
+BIO322 | Biochemistry | 3 ساعات | إجباري | المتطلبات السابقة: BIO312
+CSC311 | Big Data Analytics | 3 ساعات | إجباري | المتطلبات السابقة: CSC125 CSC322
+BIO325 | Computational Biology | 3 ساعات | إجباري | المتطلبات السابقة: BIO315
+CSC312 | Computer Security and Cryptography | 3 ساعات | اختياري تخصص | المتطلبات السابقة: CSC214 GEN211
+AI315 | Computational Cognitive Science | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BAS221
+BIOE31 | Methods and Applications of Molecular Modeling | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO411
+BIOE42 | Multicellular Life | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+BIOE44 | Recombinant DNA Techniques | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+BIOE46 | New Trends in Bio-Informatics | 3 ساعات | اختياري تخصص | المتطلبات السابقة: BIO414
+يختار الطالب مادة واحدة من بدائل التخصص في هذا الترم.

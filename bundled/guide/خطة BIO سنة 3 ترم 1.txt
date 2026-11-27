@@ -1,0 +1,9 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 3 ترم 1 قسم BIO.
+إجمالي ساعات الخطة 17.
+CSC322 | Cloud Architecture and Computing | 3 ساعات | إجباري | المتطلبات السابقة: CSC223
+BAS212 | Operations Research | 2 ساعات | إجباري | المتطلبات السابقة: BAS123
+BIO314 | Introduction to Bioinformatics | 2 ساعات | إجباري | المتطلبات السابقة: CSC115
+GEN211 | Intellectual Property | 2 ساعات | إجباري | المتطلبات السابقة: لا يوجد
+BIO312 | Biological Data Base | 3 ساعات | إجباري | المتطلبات السابقة: CSC125
+BIO315 | Molecular and Cell Biology | 3 ساعات | إجباري | المتطلبات السابقة: لا يوجد
+اختياري جامعة GENXXX بساعتين. أكواد البدائل غير محددة في الدليل.

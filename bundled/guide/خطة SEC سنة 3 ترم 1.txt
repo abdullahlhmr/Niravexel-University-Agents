@@ -1,0 +1,9 @@
+الخطة المعتمدة في المشروع من جداول دليل الطالب، سنة 3 ترم 1 قسم SEC.
+إجمالي ساعات الخطة 17.
+CSC312 | Computer Security and Cryptography | 3 ساعات | إجباري | المتطلبات السابقة: CSC214 GEN211
+BAS212 | Operations Research | 2 ساعات | إجباري | المتطلبات السابقة: BAS123
+CSC322 | Cloud Architecture and Computing | 3 ساعات | إجباري | المتطلبات السابقة: CSC223
+GEN211 | Intellectual Property | 2 ساعات | إجباري | المتطلبات السابقة: لا يوجد
+AI314 | Agent Based Systems | 2 ساعات | إجباري | المتطلبات السابقة: BAS221
+AI315 | Computational Cognitive Science | 3 ساعات | إجباري | المتطلبات السابقة: BAS221
+اختياري جامعة GENXXX بساعتين. أكواد البدائل غير محددة في الدليل.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 235" fill="none">
+  <defs>
+    <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse"><path d="m0 5 5-5" stroke="#c3ac77" stroke-width=".6" opacity=".42"/></pattern>
+    <g id="window"><path fill="url(#hatch)" d="M0 28V8a8 8 0 0 1 16 0v20Z"/><path d="M-2 31h20M3 27V9a5 5 0 0 1 10 0v18M8 3v25m-8-16h16"/></g>
+    <g id="column"><path fill="url(#hatch)" d="M1 0h16v4H1zm2 5h12l2 59H1zM0 65h18v4H0z"/><path d="M7 7 6 62m5-55 1 55"/></g>
+    <g id="wing"><path d="M0 143h100v61H0zm-3-6h106v6H-3zm3-4 10-17h80l10 17zM4 191h91m-93 7h95"/>
+      <use href="#window" x="9" y="151"/><use href="#window" x="40" y="151"/><use href="#window" x="71" y="151"/></g>
+  </defs>
+  <g stroke="#cbb780" stroke-width="1.35" stroke-linejoin="round">
+    <path opacity=".28" d="M45 199h449M24 217h500m-451 6h419M76 126h405M122 89h323"/>
+    <circle cx="274" cy="107" r="80" stroke-dasharray="2 5" opacity=".4"/>
+    <use href="#wing" x="61"/><use href="#wing" x="386"/>
+    <path fill="#1a3948" d="M162 203v-94h224v94Z"/>
+    <path fill="url(#hatch)" d="m155 109 119-49 119 49Zm11 4h216v8H166z"/>
+    <path d="m173 104 101-37 100 37zM186 101l88-29 87 29ZM175 124h198M180 192h188"/>
+    <circle cx="274" cy="88" r="7"/><path d="M274 83v5l4 2"/>
+    <use href="#column" x="181" y="122"/><use href="#column" x="214" y="122"/><use href="#column" x="247" y="122"/><use href="#column" x="280" y="122"/><use href="#column" x="313" y="122"/><use href="#column" x="346" y="122"/>
+    <path d="M176 194h197v5H176zm-8 5h213v5H168zm-8 5h229v5H160zm-9 5h246v5H151zM52 205h108m230 0h106M274 59V27l20 5-20 5"/>
+  </g>
+</svg>

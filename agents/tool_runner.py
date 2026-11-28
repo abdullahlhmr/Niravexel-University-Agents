@@ -133,9 +133,22 @@ def render(name, data, ar):
         return ('حالة المواد المطروحة:\n' if ar else 'Course eligibility:\n') + '\n'.join(
             f"- {c['code']} — {c['name']} · {c['credits']} · " + (('متاحة' if ar else 'Eligible') if c['eligible'] else c['reason']) for c in data['courses'])
     if name == 'prepare_registration':
-        return ('**مراجعة خطة التسجيل — لم تُسجّل المواد بعد**\n' if ar else '**Registration preview — not yet registered**\n') + course_lines(data['courses'], 'ar' if ar else 'en') + (
+        extra = ''
+        sid = data.get('student_id')
+        if sid is not None:
+            semester = enrollment.active_semester(sid)
+            chosen = set(data['course_codes']) | {c['code'] for c in enrollment.timetable(sid)['courses']}
+            if semester['options'] and not chosen.intersection(semester['options']):
+                extra = ('\n\n**باقي اختيار مادة تخصص واحدة لإكمال الخطة**\n' if ar else '\n\n**Choose one program elective to complete the plan**\n')
+                extra += '\n'.join(f"- **{code}** — {enrollment.get_course(code)['name']}" for code in semester['options'])
+                extra += ('\n\nاكتب «اختار الاختياري CODE» باستخدام الكود من القائمة؛ سأراجع الخطة كاملة بالساعات قبل التأكيد.' if ar else '\nType «اختار الاختياري CODE» to review the complete plan before confirmation.')
+            if semester['university_elective']:
+                extra += '\n\nخانة اختياري الجامعة غير محددة في البيانات الحالية؛ لم أسجل مادة بديلة من عندي.'
+        if data.get('skipped'):
+            extra += '\n\n**سبب عدم إضافة بعض المواد:**\n' + '\n'.join('- ' + s for s in data['skipped'])
+        return ('**مراجعة خطة التسجيل — لم تُسجّل المواد بعد**\n\n' if ar else '**Registration preview — not yet registered**\n\n') + course_lines(data['courses'], 'ar' if ar else 'en') + (
             f"\n\nالإجمالي {data['credits']:g} ساعة. للتنفيذ اكتب `أكد التسجيل {data['id']}`." if ar else
-            f"\n\nTotal {data['credits']:g} credits. To apply, type `confirm {data['id']}`.")
+            f"\n\nTotal {data['credits']:g} credits. To apply, type `confirm {data['id']}`.") + extra
     if name == 'prepare_payment':
         return (f"مراجعة سداد {money(data['cents'])} جنيه تجريبي. لم يتم الدفع. التسجيل يحتاج خطة وتأكيدًا منفصلًا. اكتب `أكد الدفع {data['ref']}`." if ar else
                 f"Review EGP {money(data['cents'])} simulated payment. Not yet paid. Registration requires separate confirmation. Type `confirm payment {data['ref']}`.")

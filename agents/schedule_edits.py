@@ -9,6 +9,7 @@ from .student_offices import registration_summary
 
 # The catalogue keeps the guide's English titles. These are common Arabic names in chat.
 ARABIC_NAMES = {
+    "NUNI301": "مهارات جامعية|مهارات جامعيه|المهارات الجامعية",
     "GEN002": "انجليزي 1|اللغة الانجليزية 1|انجلش 1", "GEN101": "انجليزي 2|اللغة الانجليزية 2|انجلش 2",
     "BAS112": "التفاضل والتكامل|التفاضل|التكامل|كالكولس|كالكلس", "BAS113": "الجبر الخطي|الجبر",
     "BAS114": "الفيزياء|فيزيا|فيزيكس", "GEN001": "تكنولوجيا المعلومات|تقنية المعلومات",

@@ -246,6 +246,10 @@ def credit_limit(cgpa):
     return 18 if cgpa is None or 2 <= cgpa < 3 else (21 if cgpa >= 3 else 15 if cgpa > 1 else 12)
 
 
+def course_limit(profile):
+    return 5 if profile['study_year'] == 3 and profile['cgpa'] is not None and profile['cgpa'] < 2 else 7
+
+
 def simulated_prior_success(profile):
     """Local university policy: senior students with GPA >= 2 passed prior requirements.
 
@@ -298,8 +302,9 @@ def _validate(codes: list[str], student_id: int, replacing: str | None = None, s
         # Page 40 specifies <1 and >1, leaving the exact boundary unspecified.
         raise ValueError("الدليل لا يحدد حد الساعات عند معدل 1.00 بالضبط. يلزم حسم القاعدة.")
     limit = credit_limit(cgpa)
-    if total > limit or len(registered) + len(codes) > 7:
-        raise ValueError(f"حد الترم {limit} ساعة و7 مواد / Term limit exceeded")
+    max_courses = course_limit(profile)
+    if total > limit or len(registered) + len(codes) > max_courses:
+        raise ValueError(f"حد الترم {limit} ساعة و{max_courses} مواد / Term limit exceeded")
     from . import sections
     return sections.assign(student_id, courses, remaining, fixed=section_choices)
 
@@ -378,14 +383,21 @@ def auto_register(student_id):
         return register_required(conn, student_id)
 
 
-def prepare_required(student_id, note='مراجعة المواد الإجبارية المناسبة', preferences=None):
+def prepare_required(student_id, note='مراجعة المواد الإجبارية المناسبة', preferences=None, elective=None):
     """Review-only default registration; no registration row is written here."""
     with _lock:
         require_paid(_init(), student_id)
         excluded = {r[0] for r in _init().execute('SELECT code FROM student_registrations WHERE student_id=? AND period=? AND withdrawn=1',
                                                  (student_id, _period(student_id)))}
+        semester = active_semester(student_id)
+        if elective is not None and elective not in semester['options']:
+            raise ValueError('المادة ليست ضمن اختيارات تخصصك في هذا الترم.')
+        existing = {c['code'] for c in timetable(student_id)['courses']}
+        passed = set(get_profile(student_id)['passed_courses'])
         codes, skipped = [], []
-        for code in active_semester(student_id)['required']:
+        for code in semester['required'] + ([elective] if elective else []):
+            if code in existing or code in passed:
+                continue
             if code in excluded:
                 continue
             try:
@@ -396,6 +408,8 @@ def prepare_required(student_id, note='مراجعة المواد الإجبار�
                 codes.append(code)
         if not codes:
             raise ValueError('لا توجد مواد إجبارية إضافية مؤهلة للتسجيل. راجع جدولك أو المواد المتاحة. / No eligible additional required courses.')
+        if elective and elective not in codes and elective not in existing:
+            raise ValueError('تعذر إضافة الاختياري للخطة: ' + '؛ '.join(skipped))
         courses = _validate(codes, student_id)
         if timetable(student_id)['credits'] + sum(c['credits'] for c in courses) < MIN_TERM_CREDITS:
             raise ValueError('المواد المؤهلة أقل من الحد الأدنى 9 ساعات. راجع المتطلبات والاختيارات المتاحة. / Below the 9-credit minimum.')
@@ -411,7 +425,7 @@ def get_plan(plan_id: str, student_id: int = 1) -> dict | None:
         return None
     codes = _load(row[1], [])
     return {"id": row[0], "course_codes": codes, "courses": json.loads(row[7]) if row[7] else [get_course(c) for c in codes], "credits": row[2],
-            "status": row[3], "created": row[4], "confirmed": row[5], "note": row[6] or ""}
+            "status": row[3], "created": row[4], "confirmed": row[5], "note": row[6] or "", "student_id": student_id}
 
 
 def confirm_plan(plan_id: str, student_id: int = 1) -> dict:

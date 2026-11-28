@@ -82,8 +82,8 @@ def _semester_catalog(lang: str, student_id: int, plan: dict | None = None) -> s
             except ValueError as exc:
                 status = str(exc)
             eligibility.append(f"- {course['code']}: {status}")
-        parts[-1] = (f"حدك الحالي {enrollment.credit_limit(profile['cgpa'])} ساعة و7 مواد. بعد السداد اكتب «سجل مواد»." if ar else
-                     f"Your limit: {enrollment.credit_limit(profile['cgpa'])} credits and 7 courses. After payment, type ‘register courses’.")
+        parts[-1] = (f"حدك الحالي {enrollment.credit_limit(profile['cgpa'])} ساعة و{enrollment.course_limit(profile)} مواد. بعد السداد اكتب «سجل مواد»." if ar else
+                     f"Your limit: {enrollment.credit_limit(profile['cgpa'])} credits and {enrollment.course_limit(profile)} courses. After payment, type ‘register courses’.")
         parts.append(('حالة المقررات' if ar else 'Course eligibility') + '\n' + '\n'.join(eligibility))
     return "\n\n".join(parts)
 
@@ -190,6 +190,11 @@ def _enrollment_response(message: str, lang: str, student_id: int) -> str | None
 
 def _independent_response(hint, command, chat_id, sid, ar):
     """Direct offices never execute another office's mutations."""
+    from .registration_intent import respond as registration_intent
+    if hint == 'registrar':
+        reply = registration_intent(command, sid, ar)
+        if reply is not None:
+            return reply
     if workflows.is_start(command):
         return 'ده طلب مركّب. اختار «المنسّق» من قائمة الوكيل لتنفيذه.'
     if re.match(r'^(?:إلغاء الطلب|الغاء الطلب|الغي الطلب|cancel request)', command):
@@ -249,6 +254,10 @@ def _office_response(chat_id, message, lang, hint, user_mid):
             if reply is not None:
                 flow = workflows.current(sid)
                 agent = 'finance' if flow and flow['state'] == 'payment' else 'registrar'
+            if reply is None:
+                from .registration_intent import respond as registration_intent
+                agent = 'registrar'
+                reply = registration_intent(command, sid, ar)
             if reply is None:
                 reply = student_requests.respond(command, chat_id, sid, ar)
             if reply is None:

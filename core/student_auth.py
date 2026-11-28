@@ -80,6 +80,6 @@ def profile(sid):
     p['max_credits'] = enrollment.credit_limit(gpa)
     p['academic_data_simulated'] = True
     p['prior_requirements_assumed_passed'] = enrollment.simulated_prior_success(p)
-    p['max_courses'] = 7
+    p['max_courses'] = enrollment.course_limit(p)
     p['min_credits'] = 9
     return p

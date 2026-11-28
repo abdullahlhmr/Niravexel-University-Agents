@@ -10,6 +10,7 @@ DEGREE_CREDITS = 138
 
 # code: (title, credits, prerequisite codes)
 COURSES = {
+    "NUNI301": ("مهارات جامعية (مقرر تجريبي محلي)", 2, ""),
     "GEN002": ("English (1)", 2, ""),
     "BAS112": ("Calculus", 3, ""),
     "BAS113": ("Linear Algebra", 3, ""),
@@ -120,7 +121,7 @@ PLANS = {
         "BIO421 BIO423 BIO422 AI424 BIO425 OPTION",
     ],
     "SEC": [
-        "CSC312 BAS212 CSC322 GEN211 AI314 AI315 UNI",
+        "CSC312 BAS212 CSC322 GEN211 AI314 AI315 NUNI301",
         "CSC311 AI323 AI324 AI325 AI326 OPTION",
         "SEC411 SEC412 SEC413 AI414 SEC415 OPTION",
         "SEC421 SEC422 SEC423 SEC424 SEC425 OPTION",

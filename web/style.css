@@ -706,7 +706,7 @@ body { background:var(--bg); }
 .hero-copy { position:relative; z-index:1; flex:1; }
 .hero-brand { display:flex; align-items:center; gap:12px; color:#ddc590; font-size:14px; }
 .hero-brand img { flex-shrink:0; }
-#welcome h1 { font-size:clamp(25px,2.7vw,34px); color:#fff; margin:18px 0 8px; font-weight:700; }
+#welcome .hero h1 { font-size:clamp(25px,2.7vw,34px); color:#fff; margin:18px 0 8px; font-weight:700; }
 #welcome .hero p { color:#d4dfe2; line-height:1.9; font-size:13px; margin:0; max-width:440px; }
 .hall-art { width:40%; min-width:170px; align-self:end; opacity:.85; margin-inline-end:-24px; margin-bottom:-22px; }
 .services-heading { display:flex; align-items:center; justify-content:space-between; margin:27px 0 13px; }
@@ -735,3 +735,14 @@ body { background:var(--bg); }
 @media (max-width:1180px) { .hall-art { width:34%; } }
 @media (max-width:860px) { #welcome { padding:20px 18px; } .hero { padding:24px; min-height:200px; } #topbar { padding:8px 10px; } #composerWrap { padding:8px 12px 12px; } }
 @media (max-width:600px) { .hero { min-height:205px; padding:22px; } .hall-art { position:absolute; width:220px; inset-inline-end:-35px; bottom:10px; opacity:.2; } #welcome h1 { font-size:25px; } #welcome .hero p { max-width:290px; } #agentCards { grid-template-columns:1fr; gap:10px; } .office-card { display:grid; grid-template-columns:40px 1fr; column-gap:14px; padding:16px; } .office-symbol { grid-row:1/3; margin:0; } .office-detail { grid-column:2; margin:4px 0 0; } .office-action { grid-column:1/-1; margin-top:12px; padding:10px 0 0; } #langBtn { display:grid; } .tb-icon { width:30px; height:30px; } .tb-brand { display:none; } .services-heading { margin-top:20px; } .sb-title b { font-size:16px; } }
+
+/* Readable student identity and agent replies in both themes. */
+#welcome .student-greeting h1 { color:var(--txt); font-size:clamp(22px,3vw,30px); line-height:1.6; overflow-wrap:anywhere; }
+#officeMode { color:var(--txt); }
+.msg.ai .body { font-family:"Segoe UI",Tahoma,"Cairo",sans-serif; font-size:16px; line-height:1.95; color:var(--txt); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 24px; }
+.msg.ai .body p { margin:10px 0; }
+.msg.ai .body li { margin:10px 0; }
+.msg.ai .body strong { font-weight:700; }
+.msg.ai .body table { font-size:14px; }
+.msg.ai .who { color:var(--txt); font-size:14px; }
+@media(max-width:600px) { .msg.ai .body { padding:15px; font-size:15px; } }

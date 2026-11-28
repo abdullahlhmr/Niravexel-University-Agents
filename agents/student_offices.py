@@ -73,8 +73,8 @@ def course_lines(courses, lang):
         if course.get('section'):
             from core.sections import describe
             info += ' · مواعيد تجريبية: ' + describe(course)
-        lines.append(f"- **{course['code']}** — {course.get('name', course['code'])} · {info}")
-    return "\n".join(lines)
+        lines.append(f"- **{course['code']} — {course.get('name', course['code'])}**  \n  {info}")
+    return "\n\n".join(lines)
 
 
 def registration_summary(result, ar):

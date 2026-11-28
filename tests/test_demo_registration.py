@@ -252,6 +252,43 @@ class DemoRegistrationTest(unittest.TestCase):
         self.assertEqual({c["code"] for c in enrollment.timetable()["courses"]}, {"CSC124", "CSC125", "AI127"})
         self.assertEqual(self.chat("إيصالاتي").count("PAY-"), 1)
 
+    def test_colloquial_registration_and_senior_full_semester(self):
+        for track in ('AI', 'SEC'):
+            self.chat(f'اختار سنة 3 ترم 1 {track}')
+            from core.roster_import import previous_courses
+            enrollment.save_profile({'passed_courses': previous_courses(3, track)})
+            if student_services.balance(1)['due']:
+                self.seed_paid_term()
+            for gpa in (1.99, 2.0, 2.5, 3.5):
+                self.chat(f'معدلي {gpa}')
+                for phrase in ('عايز اسجل موادي', 'ممكن تسجيـل المواد كلها', 'سجللي كل المواد', 'جهزلي المواد المتاحة'):
+                    review = self.chat(phrase)
+                    self.assertRegex(review, r'أكد التسجيل [a-f0-9]{10}')
+                    ref = re.search(r'أكد التسجيل ([a-f0-9]{10})', review)[1]
+                    plan = enrollment.get_plan(ref)
+                    if gpa < 2:
+                        self.assertLessEqual(len(plan['courses']), 5)
+                        self.assertLessEqual(plan['credits'], 15)
+                    elif track == 'SEC':
+                        self.assertEqual(len(plan['courses']), 7)
+                        self.assertIn('NUNI301', plan['course_codes'])
+                    else:
+                        self.assertEqual(len(plan['courses']), 6)
+                        self.assertIn('اختار الاختياري', review)
+                        chosen = self.chat('اختار الاختياري AIE31')
+                        chosen_ref = re.search(r'أكد التسجيل ([a-f0-9]{10})', chosen)[1]
+                        self.assertEqual(len(enrollment.get_plan(chosen_ref)['courses']), 7)
+                    self.assertFalse(enrollment.timetable()['courses'])
+            final = self.chat('اختار الاختياري AIE31' if track == 'AI' else 'سجللي كل المواد')
+            self.chat(re.search(r'أكد التسجيل [a-f0-9]{10}', final)[0])
+            self.assertEqual(len(enrollment.timetable()['courses']), 7)
+            self.assertIn('7 مواد', self.chat('ممكن اشوف جدولي'))
+
+    def test_registration_shortcuts_do_not_execute_negated_or_conditional_requests(self):
+        from agents.registration_intent import respond
+        for phrase in ('مش عايز اسجل مواد', 'ازاي اسجل مواد', 'سجل مواد لو دفعت', 'سجل مواد واحذف الفيزياء', 'سجل مواد ماعدا الفيزياء'):
+            self.assertIsNone(respond(phrase, 1))
+
     def test_automatic_registration_obeys_credit_limit(self):
         self.chat("معدلي 0.8")
         ref = re.search(r"أكد الدفع [A-F0-9]{10}", self.chat("ادفع المصاريف"))[0]

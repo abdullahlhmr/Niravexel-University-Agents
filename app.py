@@ -27,7 +27,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, Upload
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from core import cvgen, enrollment, extract, gpatool, history, knowledge, rag, student_services
+from core import cvgen, enrollment, extract, gpatool, history, knowledge, metrics, rag, student_services
 from core.config import DATA_DIR, ROOT, UPLOAD_DIR, load_config, resolve_provider, save_config
 from agents.orchestrator import run_stream
 from agents.registry import AGENTS, ORCHESTRATOR
@@ -52,7 +52,7 @@ async def student_session_guard(request: Request, call_next):
     if cid and not student_auth.owns_chat(cid, sid):
         return JSONResponse({'error': 'المحادثة غير موجودة في حسابك.'}, status_code=404)
     admin_write = request.method not in ('GET', 'HEAD') and (
-        path in ('/api/settings', '/api/reindex', '/api/enrollment/profile', '/api/enrollment/courses'))
+        path in ('/api/reindex', '/api/enrollment/profile', '/api/enrollment/courses'))
     if admin_write or path.startswith(('/api/share/', '/share/', '/api/library', '/api/upload')) or path.endswith('/share'):
         return JSONResponse({'error': 'الخدمة غير متاحة من حساب الطالب.'}, status_code=403)
     token = student_auth.current_student.set(sid)
@@ -132,6 +132,7 @@ def health():
                 "voice": (cfg.get("tts") or {}).get("voice") or "nadine"},
         "embed": rag._embed_engine()[0],
         "library": history.library_count(),
+        "metrics": metrics.snapshot(),
     }
     # شفاء ذاتي: فهرس بدون vectors + محرك متاح → احسب الدلالي في الخلفية مرة واحدة لكل تشغيل
     try:
@@ -245,7 +246,7 @@ def confirm_enrollment_plan(plan_id: str, sid: int = Depends(student_scope)):
 def get_settings():
     cfg = load_config()
     if student_auth.current_student.get() is not None:
-        return {key: cfg.get(key) for key in ('auto_translate', 'deep_think', 'web_search')}
+        return {key: cfg.get(key) for key in ('provider', 'main_models', 'ollama_url', 'temperature', 'auto_translate', 'deep_think', 'web_search')}
     masked = {**cfg, "api_keys": {k: ("•" * 8 if v else "") for k, v in cfg.get("api_keys", {}).items()}}
     return masked
 
@@ -304,6 +305,20 @@ def chat_messages(cid: str):
     if cid not in titles:
         return JSONResponse({"error": "محادثة غير موجودة"}, status_code=404)
     return {"messages": history.get_messages(cid)}
+
+
+@app.get("/api/chats/{cid}/pending-actions")
+def pending_actions(cid: str):
+    if not history.get_chat(cid):
+        raise HTTPException(status_code=404, detail='المحادثة غير موجودة')
+    from agents.requests import records, review_summary
+    sid = student_services.chat_student(cid)
+    commands = {'registration': 'أكد التسجيل', 'payment': 'أكد الدفع',
+                'edit': 'أكد التعديل', 'sections': 'أكد المواعيد'}
+    with history._lock:
+        return {'actions': [{**r, 'summary': review_summary(r, cid, sid), 'confirm': commands[r['kind']] + ' ' + r['ref'],
+                             'cancel': 'إلغاء الطلب ' + r['ref']}
+                            for r in records(cid, sid) if r['status'] == 'pending']}
 
 
 @app.patch("/api/chats/{cid}")
@@ -796,8 +811,6 @@ def _free_port(start: int, tries: int = 10) -> int:
 
 
 def main():
-    from core.bootstrap import initialize
-    initialize()
     import argparse
     import uvicorn
     p = argparse.ArgumentParser(description="فريق الوكلاء الأكاديمي — AI MAS")

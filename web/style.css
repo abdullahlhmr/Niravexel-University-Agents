@@ -33,7 +33,7 @@
 .student-facts strong { color: var(--txt); font-size: 18px; display: inline-block; }
 .academic-note { color: var(--txt2); font-size: 12px; line-height: 1.9; margin: 18px 0 0; }
 .logout-button { font: inherit; font-size: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--txt); cursor: pointer; }
-.student-session .student-switch, .student-session .hero, .student-session [data-open="settings"], .student-session [data-open="library"], .student-session #reindexBtn, .student-session #shareBtn, .student-session #attachBtn { display: none !important; }
+.student-session .student-switch, .student-session .hero, .student-session [data-open="library"], .student-session #reindexBtn, .student-session #shareBtn, .student-session #attachBtn { display: none !important; }
 @media(max-width: 600px) { .student-facts { grid-template-columns: repeat(2, 1fr); } .student-overview { padding: 18px; } .login-card { padding: 24px; } .student-login { justify-content: flex-start; padding-top: 25px; } }
 :root {
   --bg: #0b0f16;
@@ -746,3 +746,10 @@ body { background:var(--bg); }
 .msg.ai .body table { font-size:14px; }
 .msg.ai .who { color:var(--txt); font-size:14px; }
 @media(max-width:600px) { .msg.ai .body { padding:15px; font-size:15px; } }
+
+.pending-actions { margin:20px 0; padding:18px; border:1px solid var(--line2); background:var(--card); border-radius:12px; color:var(--txt); }
+.pending-actions h3 { margin:0 0 12px; font-size:17px; }
+.pending-action { padding:12px 0; border-top:1px solid var(--line); }
+.pending-action p { line-height:1.8; overflow-wrap:anywhere; white-space:pre-line; }
+.pending-action button { margin-inline-end:8px; margin-block:4px; min-height:44px; }
+.pending-action button:disabled { opacity:.55; cursor:wait; }

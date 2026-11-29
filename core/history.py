@@ -43,6 +43,9 @@ def _db() -> sqlite3.Connection:
                 message_id INTEGER NOT NULL, chat_id TEXT NOT NULL,
                 content TEXT NOT NULL, attachments TEXT, created REAL NOT NULL,
                 reason TEXT)""")
+            _conn.execute("""CREATE TABLE IF NOT EXISTS student_memory(
+                scope TEXT NOT NULL, mem_key TEXT NOT NULL, mem_value TEXT NOT NULL,
+                updated REAL NOT NULL, PRIMARY KEY(scope, mem_key))""")
             # ترقيات آمنة لقواعد البيانات القديمة (لا تفقد أي محادثة)
             _ensure_column(_conn, "chats", "pinned", "INTEGER NOT NULL DEFAULT 0")
             _ensure_column(_conn, "chats", "share_id", "TEXT")
@@ -536,3 +539,35 @@ def library_count() -> int:
     with _lock:
         r = _db().execute("SELECT COUNT(*) FROM library").fetchone()
     return int(r[0] if r else 0)
+
+
+# ------------------------------------------------------------------ الذاكرة طويلة المدى
+def save_memory(scope: str, key: str, value: str) -> None:
+    """يحفظ معلومة أو تفضيل للمستخدم (scope مثل student:1 أو chat:abc)."""
+    k, v = (key or "").strip()[:80], (value or "").strip()[:500]
+    if not scope or not k or not v:
+        return
+    with _lock:
+        _db().execute(
+            "INSERT OR REPLACE INTO student_memory(scope, mem_key, mem_value, updated) VALUES(?,?,?,?)",
+            (str(scope), k, v, time.time()),
+        )
+        _db().commit()
+
+
+def get_memory(scope: str, limit: int = 12) -> list[dict]:
+    if not scope:
+        return []
+    with _lock:
+        rows = _db().execute(
+            "SELECT mem_key, mem_value, updated FROM student_memory WHERE scope=? ORDER BY updated DESC LIMIT ?",
+            (str(scope), int(limit)),
+        ).fetchall()
+    return [{"key": r[0], "value": r[1], "updated": r[2]} for r in rows]
+
+
+def delete_memory(scope: str, key: str) -> bool:
+    with _lock:
+        cur = _db().execute("DELETE FROM student_memory WHERE scope=? AND mem_key=?", (str(scope), key))
+        _db().commit()
+        return cur.rowcount > 0

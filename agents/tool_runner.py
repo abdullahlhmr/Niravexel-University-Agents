@@ -36,8 +36,8 @@ Do not repeat a successful tool call. Finish after producing a preview. /no_thin
 def prefers_tools(message):
     """Keep explicit commands fast; send free-form enrollment requests to the planner."""
     text = message.lower()
-    return bool(re.search(r'سج.?ل|تسجيل|register|enroll', text) and
-                re.search(r'مناسب|يناسب|حسب|معدلي|ليا|ليّا|ل[يى]ا|لو |اذا|إذا|available|suitable|eligible|based on', text))
+    return bool(re.search(r'سج.?ل|تسجيل|هسجل|أسجل|اسجل|register|enroll', text) and
+                re.search(r'مناسب|يناسب|تنفع|متاح|قدام|حسب|معدلي|ليا|ليّا|ل[يى]ا|لو |اذا|إذا|available|suitable|eligible|based on', text))
 
 
 def catalog(sid):
@@ -205,8 +205,13 @@ def run(chat_id, message, tail, cfg, prov, lang='ar', user_mid=None):
                               api_key=get_model_key(prov['provider'], prov['model'], cfg),
                               ollama_url=cfg.get('ollama_url', 'http://localhost:11434'), temperature=0, allowed_tools=allowed)
             raw = raw.strip()
+            raw = re.sub(r'<think>.*?</think>', '', raw, flags=re.S).strip()
             if raw.startswith('```'):
                 raw = re.sub(r'^```(?:json)?\s*|\s*```$', '', raw)
+            if not raw.startswith('{'):
+                m = re.search(r'\{.*\}', raw, re.S)
+                if m:
+                    raw = m.group(0)
             action = json.loads(raw)
             if not isinstance(action, dict) or set(action) - {'tool', 'arguments'}:
                 raise ValueError('صيغة اختيار الأداة غير صحيحة.')
@@ -237,6 +242,8 @@ def run(chat_id, message, tail, cfg, prov, lang='ar', user_mid=None):
                 parts.append(str(exc))
                 break
             if isinstance(exc, LLMError):
+                if not parts and not prefers_tools(message):
+                    return None
                 parts.append('تعذّر الاتصال بالنموذج. لم يتم تأكيد أي عملية. جرّب «بياناتي» أو «مصاريفي» أو «اعرض جدولي».' if ar else
                              'Model unavailable. No operation confirmed. Try ‘my profile’, ‘my fees’ or ‘my schedule’.')
                 break
@@ -251,6 +258,8 @@ def run(chat_id, message, tail, cfg, prov, lang='ar', user_mid=None):
     else:
         parts.append('وصلت لحد خطوات المراجعة. لم يتم تأكيد أي عملية.' if ar else 'Review step limit reached; no operation confirmed.')
     if not parts:
+        if not prefers_tools(message):
+            return None
         parts = ['لم أتمكن من تحديد المطلوب. وضّح العملية والمادة، ولم يتم تنفيذ أي تغيير.' if ar else 'Please clarify the operation and course. No changes were applied.']
     reply = '\n\n'.join(parts)
     if user_mid:

@@ -80,7 +80,7 @@ def _ollama_stream(ollama_url: str, model: str, messages: list[dict],
 
 # ------------------------------------------------------------------ Gemini الأصلي (بث + تفكير + صور)
 def _gemini_stream(model: str, messages: list[dict], temperature: float,
-                   api_key: str, images: list[str]) -> Iterator[dict]:
+                   api_key: str, images: list[str], json_mode: bool = False) -> Iterator[dict]:
     """المزود الأصلي Gemini: نظام تعليمات + محادثة متعددة الأدوار + صور + تفكير."""
     sys_texts = [m.get("content", "") for m in messages if m.get("role") == "system"]
     contents: list[dict] = []
@@ -103,7 +103,10 @@ def _gemini_stream(model: str, messages: list[dict], temperature: float,
                     mime, b64 = "image/png", du
                 img_parts.append({"inlineData": {"mimeType": mime, "data": b64}})
             contents[last_user]["parts"] = img_parts + contents[last_user]["parts"]
-    body: dict = {"contents": contents, "generationConfig": {"temperature": temperature}}
+    gen_cfg: dict = {"temperature": temperature}
+    if json_mode:
+        gen_cfg["responseMimeType"] = "application/json"
+    body: dict = {"contents": contents, "generationConfig": gen_cfg}
     if sys_texts:
         body["systemInstruction"] = {"parts": [{"text": "\n\n".join(sys_texts)}]}
     url = f"{GEMINI_BASE}/models/{model}:streamGenerateContent?alt=sse"
@@ -137,7 +140,7 @@ def _gemini_stream(model: str, messages: list[dict], temperature: float,
 
 # ------------------------------------------------------------------ OpenAI-compatible
 def _openai_stream(provider: str, api_key: str, model: str, messages: list[dict],
-                   temperature: float, images: list[str]) -> Iterator[dict]:
+                   temperature: float, images: list[str], json_mode: bool = False) -> Iterator[dict]:
     base = OPENAI_BASES[provider]
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
     if provider == "openrouter":
@@ -154,6 +157,8 @@ def _openai_stream(provider: str, api_key: str, model: str, messages: list[dict]
                 *[{"type": "image_url", "image_url": {"url": u}} for u in images],
             ]
     payload = {"model": model, "messages": msgs, "stream": True, "temperature": temperature}
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
     try:
         with httpx.stream("POST", f"{base}/chat/completions", json=payload, headers=headers,
                           timeout=httpx.Timeout(20, read=300)) as r:
@@ -187,18 +192,19 @@ def _openai_stream(provider: str, api_key: str, model: str, messages: list[dict]
 # ------------------------------------------------------------------ الواجهة العامة
 def stream_chat(provider: str, model: str, messages: list[dict], *,
                 api_key: str = "", ollama_url: str = "http://localhost:11434",
-                temperature: float = 0.3, images: list[str] | None = None) -> Iterator[dict]:
+                temperature: float = 0.3, images: list[str] | None = None,
+                json_mode: bool = False) -> Iterator[dict]:
     """images: قائمة روابط data URL للصور (تدعم الرؤية فقط للنماذج القادرة عليها)."""
     if provider == "ollama":
         return _ollama_stream(ollama_url, model, messages, temperature, images or [])
     if provider == "gemini":
         if not api_key:
             raise LLMError("لا يوجد مفتاح Gemini — أدخله من الإعدادات (⚙️).")
-        return _gemini_stream(model, messages, temperature, api_key, images or [])
+        return _gemini_stream(model, messages, temperature, api_key, images or [], json_mode=json_mode)
     if provider in OPENAI_BASES:
         if not api_key:
             raise LLMError(f"لا يوجد مفتاح API لمزود {provider} — أدخله من الإعدادات (⚙️).")
-        return _openai_stream(provider, api_key, model, messages, temperature, images or [])
+        return _openai_stream(provider, api_key, model, messages, temperature, images or [], json_mode=json_mode)
     raise LLMError(f"مزود غير معروف: {provider}")
 
 
@@ -214,7 +220,7 @@ def complete_action(provider: str, model: str, messages: list[dict], **kw) -> tu
     """Short schema-constrained actions for the local tool planner."""
     allowed = kw.pop('allowed_tools', None)
     if provider != 'ollama':
-        return complete(provider, model, messages, **kw)
+        return complete(provider, model, messages, json_mode=True, **kw)
     names = ['profile', 'balance', 'courses', 'schedule', 'requests', 'prepare_registration',
              'prepare_payment', 'prepare_edit', 'clarify', 'finish', 'unhandled']
     if allowed is not None:

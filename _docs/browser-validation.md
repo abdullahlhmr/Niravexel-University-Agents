@@ -11,3 +11,7 @@ Tested the publishing copy on an isolated localhost server (8878) using a tempor
 - No browser console errors observed. Dark reply cards inspected visually.
 
 Found and fixed a welcome-screen note that hardcoded seven courses. It now displays the server-issued student course and credit limits.
+
+## Admin browser check
+
+The first read-only admin dashboard was tested in the same isolated setup: rejected password, successful login, overview totals, student ID search, seven-course timetable and receipt, NUNI301 search, an empty year filter, and logout followed by reload. No JavaScript console errors were observed. Admin password tests use temporary credentials; no shared or default admin password is installed.

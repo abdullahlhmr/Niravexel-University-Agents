@@ -35,11 +35,17 @@ from core import student_auth
 
 WEB_DIR = ROOT / "web"
 app = FastAPI(title="University AI MAS — فريق الوكلاء الأكاديمي", version="1.0.0")
+from core.admin_api import router as admin_router
+app.include_router(admin_router)
 
 
 @app.middleware("http")
 async def student_session_guard(request: Request, call_next):
     path = request.url.path
+    if path.startswith('/api/admin/'):
+        response = await call_next(request)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
     if not student_auth.enabled() or not (path.startswith('/api/') or path.startswith('/share/')):
         return await call_next(request)
     if path.startswith('/api/auth/'):
@@ -94,6 +100,11 @@ if WEB_DIR.exists():
 @app.get("/")
 def index():
     return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-store, max-age=0"})
+
+
+@app.get('/admin')
+def admin_page():
+    return FileResponse(WEB_DIR / 'admin.html', headers={'Cache-Control':'no-store'})
 
 
 @app.get("/share/{sid}")

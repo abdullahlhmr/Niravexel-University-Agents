@@ -52,3 +52,6 @@ Thumbs.db
 
 .venv/
 venv/
+
+# Local administrator password hashes; never publish credentials
+.admin-auth.*

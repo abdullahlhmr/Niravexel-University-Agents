@@ -1,5 +1,3 @@
-ابدأ من [دليل تشغيل نسخة نيرافكسل](START_HERE.md). بيانات الطلبة واللائحة مرفقة وتُستورد عند أول تشغيل؛ مفاتيح التشغيل والمحادثات غير مرفقة.
-
 # 🧠 MAS AI Agents — Intelligent Academic Multi-Agent System & Multimodal AI Platform
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -32,7 +30,7 @@ Built upon clean architectural patterns from [awesome-llm-apps](https://github.c
 
 ## 1. Overview
 
-**MAS AI Agents** unites a team of 11 specialized AI agents coordinated by an intelligent dynamic router. The platform provides a modern, interactive web chat interface featuring real-time Server-Sent Events (SSE) streaming, bilingual interface support (Arabic RTL and English LTR), deep-thinking chain visualization, and source attribution.
+**MAS AI Agents** unites 3 core specialized domain agents (`affairs`, `finance`, `registrar`) coordinated by an intelligent dynamic router, backed by a ReAct tool-calling loop (`Think → Act → Observe`), long-term memory, and Egyptian colloquial Arabic support. The platform provides a modern, interactive web chat interface featuring real-time Server-Sent Events (SSE) streaming, bilingual interface support (Arabic RTL and English LTR), deep-thinking chain visualization, and source attribution.
 
 Whether deployed locally on a student workstation or hosted in an academic department, MAS ensures privacy, deterministic calculation accuracy, and zero vendor lock-in.
 
@@ -40,19 +38,12 @@ Whether deployed locally on a student workstation or hosted in an academic depar
 
 ## 2. Main Features
 
-- 🧭 **Intelligent Multi-Agent Orchestration**: Automatic intent classification and deterministic triage dispatching queries to one or more collaborating agents.
-- 🤖 **11 Specialized Domain Agents**:
-  1. **Academic Advisor**: Degree paths, course prerequisites, credit hours, department selection (AI, Cybersecurity, Bioinformatics).
-  2. **Study Planner**: Weekly study schedules, exam prep timelines, milestone tracking.
-  3. **GPA Calculator**: Deterministic, 100% accurate GPA calculation (4.0 and 5.0 scales, cumulative tracking).
-  4. **Financial Affairs Agent**: Simulated tuition balances, payment review, confirmation, and local receipts.
-  5. **Campus Life Agent**: Student platforms, IDs, military education requirements, student union services.
-  6. **Housing & Local Services Agent**: Student housing directories, clinics, pharmacies, transportation routes.
-  7. **Career & ATS Resume Agent**: Automated ATS-compliant CV audit, score analysis, keyword matching, and editable DOCX/PDF export.
-  8. **Learning Resources Agent**: Curated recommendations across ITI, NTI, Coursera, Google, YouTube, and Cisco.
-  9. **General Research & Vision Agent**: Internet search synthesis, document parsing, and multimodal image inspection.
-  10. **Student Affairs**: Student directory, unique IDs, record creation, and enrollment statements.
-  11. **Course Registrar**: Plan validation, confirmation, and individual student schedules.
+- 🧭 **Intelligent Multi-Agent Orchestration & ReAct Loop**: Automatic intent classification (supporting Egyptian colloquial Arabic, Standard Arabic, and English), deterministic workflows, and a bounded ReAct tool loop (`agents/agent_tools.py`) for knowledge re-querying, web search, GPA calculation, and student record inspection.
+- 🤖 **3 Core Specialized Domain Agents**:
+  1. **Student Affairs (`affairs`)**: Student directory, unique IDs, profile lookup, and local enrollment statements.
+  2. **Finance Agent (`finance`)**: Simulated tuition balances, payment review, confirmation, and local receipts.
+  3. **Course Registrar (`registrar`)**: Plan validation, prerequisites, section scheduling, schedule edits, GPA calculation, and academic regulations.
+- 🧠 **Long-Term Memory & Observability**: Persistent SQLite memory (`student_memory`) for user preferences/goals across turns, plus stage-level latency and error metrics exposed via `/api/health`.
 - ⚡ **Hybrid RAG Knowledge Engine**:
   - Combined BM25 lexical search and semantic dense vector embeddings.
   - Multi-format ingestion: PDF, DOCX, XLSX, PPTX, CSV, TXT, and images.

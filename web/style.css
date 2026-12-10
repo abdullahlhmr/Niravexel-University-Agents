@@ -33,7 +33,7 @@
 .student-facts strong { color: var(--txt); font-size: 18px; display: inline-block; }
 .academic-note { color: var(--txt2); font-size: 12px; line-height: 1.9; margin: 18px 0 0; }
 .logout-button { font: inherit; font-size: 12px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--card); color: var(--txt); cursor: pointer; }
-.student-session .student-switch, .student-session .hero, .student-session [data-open="settings"], .student-session [data-open="library"], .student-session #reindexBtn, .student-session #shareBtn, .student-session #attachBtn { display: none !important; }
+.student-session .student-switch, .student-session .hero, .student-session [data-open="library"], .student-session #reindexBtn, .student-session #shareBtn, .student-session #attachBtn { display: none !important; }
 @media(max-width: 600px) { .student-facts { grid-template-columns: repeat(2, 1fr); } .student-overview { padding: 18px; } .login-card { padding: 24px; } .student-login { justify-content: flex-start; padding-top: 25px; } }
 :root {
   --bg: #0b0f16;

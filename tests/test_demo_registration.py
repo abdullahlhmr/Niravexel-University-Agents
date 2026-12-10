@@ -289,6 +289,56 @@ class DemoRegistrationTest(unittest.TestCase):
         for phrase in ('مش عايز اسجل مواد', 'ازاي اسجل مواد', 'سجل مواد لو دفعت', 'سجل مواد واحذف الفيزياء', 'سجل مواد ماعدا الفيزياء'):
             self.assertIsNone(respond(phrase, 1))
 
+    def test_correction_invalidates_old_review_and_ordinal_swap_context(self):
+        self.seed_paid_term()
+        self.confirm_default_plan()
+        first = self.chat('شيل الفيزياء')
+        old_ref = re.search(r'أكد التعديل ([a-f0-9]{10})', first)[1]
+        corrected = self.chat('لا قصدي الجبر')
+        self.assertIn('BAS113', corrected)
+        self.assertIn('أكد التعديل', corrected)
+        self.assertIn('غير موجود', self.chat('أكد التعديل ' + old_ref))
+        self.assertEqual(len(enrollment.timetable()['courses']), 7)
+        self.chat('إلغاء التعديل')
+        from agents import schedule_edits
+        enrollment.save_edit(self.chat_id, 1, {'kind':'swap', 'remove':'BAS114', 'waiting':'new_text', 'choices':['BAS114','BAS113']})
+        with patch.object(schedule_edits, 'advance', return_value='resolved') as advance:
+            self.assertEqual(schedule_edits.clarify('بدلها بالتانية', self.chat_id, 1, True), 'resolved')
+            self.assertEqual(advance.call_args.args[2]['remove'], 'BAS114')
+            self.assertEqual(advance.call_args.args[2]['new_text'], 'BAS113')
+
+    def test_registration_verification_rolls_back_missing_write(self):
+        self.seed_paid_term()
+        plan = enrollment.prepare_required(1)
+        with enrollment._init() as db:
+            db.execute('CREATE TRIGGER block_registration BEFORE INSERT ON student_registrations BEGIN SELECT RAISE(IGNORE); END')
+        with self.assertRaisesRegex(ValueError, 'التحقق'):
+            enrollment.confirm_plan(plan['id'])
+        self.assertEqual(enrollment.get_plan(plan['id'])['status'], 'draft')
+        self.assertFalse(enrollment.timetable()['courses'])
+
+    def test_edit_verification_rolls_back_missing_write(self):
+        self.seed_paid_term()
+        self.confirm_default_plan()
+        before = enrollment.timetable()
+        ref, _ = enrollment.save_edit(self.chat_id, 1, {'remove':'BAS114'}, review=True)
+        action = self.client.get(f'/api/chats/{self.chat_id}/pending-actions').json()['actions'][0]
+        self.assertIn('الساعات قبل التعديل', action['summary'])
+        with enrollment._init() as db:
+            db.execute('CREATE TRIGGER block_edit BEFORE UPDATE OF withdrawn ON student_registrations BEGIN SELECT RAISE(IGNORE); END')
+        with self.assertRaisesRegex(ValueError, 'التحقق'):
+            enrollment.confirm_edit(self.chat_id, 1, ref)
+        self.assertEqual(enrollment.timetable(), before)
+        self.assertFalse(enrollment.current_edit(self.chat_id, 1)['done'])
+
+    def test_payment_verification_rolls_back_missing_write(self):
+        ref, _ = student_services.payment_preview(1, None)
+        with enrollment._init() as db:
+            db.execute('CREATE TRIGGER block_payment BEFORE UPDATE OF paid ON tuition_payments BEGIN SELECT RAISE(IGNORE); END')
+        with self.assertRaisesRegex(ValueError, 'التحقق'):
+            student_services.confirm_payment(1, ref)
+        self.assertEqual(student_services.balance(1)['due'], tuition.TERM_FEE)
+
     def test_automatic_registration_obeys_credit_limit(self):
         self.chat("معدلي 0.8")
         ref = re.search(r"أكد الدفع [A-F0-9]{10}", self.chat("ادفع المصاريف"))[0]

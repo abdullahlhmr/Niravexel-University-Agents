@@ -346,6 +346,9 @@ def _commit_courses(conn, plan_id, courses, student_id):
                      WHERE student_registrations.withdrawn=1""",
                      [(student_id, period, c["code"], plan_id, _json(c)) for c in courses])
     conn.execute("UPDATE enrollment_plans SET status='confirmed',confirmed=? WHERE id=?", (time.time(), plan_id))
+    actual = {c['code']: c for c in timetable(student_id)['courses']}
+    if any(actual.get(c['code']) != c for c in courses):
+        raise ValueError('تعذر التحقق من حفظ المواد. لم يكتمل التسجيل؛ أعد المحاولة.')
 
 
 def register_required(conn, student_id):
@@ -529,4 +532,8 @@ def confirm_edit(chat_id, sid, ref):
             plan_id = _store_plan(conn, courses, sid)
             _commit_courses(conn, plan_id, courses, sid)
         conn.execute("UPDATE schedule_edits SET done=1 WHERE chat_id=?", (chat_id,))
+        saved = timetable(sid)
+        saved_codes = {c['code'] for c in saved['courses']}
+        if (remove and remove in saved_codes) or (add and add not in saved_codes) or saved['credits'] != prior['after']:
+            raise ValueError('تعذر التحقق من تعديل الجدول. لم يكتمل التعديل؛ أعد المحاولة.')
         return True

@@ -16,6 +16,7 @@ window.studentPortal.ready = new Promise(async (resolve, reject) => {
         studentDepartment: student.department, studentGpa: Number(student.cgpa).toFixed(2),
         studentCredits: student.max_credits + ' ساعة'};
       Object.entries(fields).forEach(([id, value]) => document.getElementById(id).textContent = value);
+      document.getElementById('studentPolicy').textContent = `الترم ${student.term} · الـGPA من كشفك، واجتياز المواد السابقة مُحاكى للتجربة. التسجيل بعد السداد الكامل، وبحد أقصى ${student.max_courses} مواد و${student.max_credits} ساعة.`;
       document.getElementById('studentOverview').hidden = false;
       document.getElementById('studentLogout').hidden = false;
     }

@@ -306,6 +306,20 @@ def chat_messages(cid: str):
     return {"messages": history.get_messages(cid)}
 
 
+@app.get("/api/chats/{cid}/pending-actions")
+def pending_actions(cid: str):
+    if not history.get_chat(cid):
+        raise HTTPException(status_code=404, detail='المحادثة غير موجودة')
+    from agents.requests import records, review_summary
+    sid = student_services.chat_student(cid)
+    commands = {'registration': 'أكد التسجيل', 'payment': 'أكد الدفع',
+                'edit': 'أكد التعديل', 'sections': 'أكد المواعيد'}
+    with history._lock:
+        return {'actions': [{**r, 'summary': review_summary(r, cid, sid), 'confirm': commands[r['kind']] + ' ' + r['ref'],
+                             'cancel': 'إلغاء الطلب ' + r['ref']}
+                            for r in records(cid, sid) if r['status'] == 'pending']}
+
+
 @app.patch("/api/chats/{cid}")
 def update_chat(cid: str, body: dict):
     if "title" in body:

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/style.css?v=10">
+<link rel="stylesheet" href="/static/style.css?v=12">
 </head>
 <body class="portal-loading">
 <section id="studentLogin" class="student-login" dir="rtl" aria-labelledby="loginTitle">
@@ -110,7 +110,7 @@
       <button data-open="links"><svg class="ic"><use href="#i-open"/></svg><span data-i18n="btn_links">الروابط</span></button>
       <button data-open="gpa"><svg class="ic"><use href="#i-file"/></svg><span data-i18n="btn_gpa">GPA</span></button>
       <button data-open="cv"><svg class="ic"><use href="#i-file"/></svg><span data-i18n="btn_cv">CV</span></button>
-      <button data-open="settings"><svg class="ic"><use href="#i-panel"/></svg><span data-i18n="btn_settings">الإعدادات</span></button>
+      <button data-open="settings" title="الإعدادات"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="btn_settings">الإعدادات</span></button>
     </div>
   </aside>
 
@@ -154,6 +154,7 @@
         <button id="reindexBtn" class="tb-icon" data-i18n-title="reindex_title" title="إعادة فهرسة الملفات" aria-label="Re-index">
           <svg class="ic"><use href="#i-refresh"/></svg>
         </button>
+        <button class="tb-icon" data-open="settings" data-i18n-title="btn_settings" title="الإعدادات" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
         <button id="themeBtn" class="tb-icon" data-i18n-title="theme_title" title="الوضع الليلي/النهاري" aria-label="Toggle theme">
           <svg class="ic"><use href="#i-sun"/></svg>
         </button>
@@ -165,7 +166,7 @@
         <section id="studentOverview" class="student-overview" hidden dir="rtl" aria-label="ملف الطالب">
           <div class="student-greeting"><span>أهلًا بك،</span><h1 id="studentName"></h1><p>الرقم الجامعي <b id="studentNumber" dir="ltr"></b></p></div>
           <div class="student-facts"><div><span>السنة الدراسية</span><strong id="studentYear"></strong></div><div><span>القسم</span><strong id="studentDepartment"></strong></div><div><span>GPA تجريبي / 4</span><strong id="studentGpa" dir="ltr"></strong></div><div><span>الحد الأقصى للترم</span><strong id="studentCredits"></strong></div></div>
-          <p class="academic-note">الترم الأول · الـGPA من كشفك، واجتياز مواد السنوات السابقة مُحاكى للتجربة. التسجيل بعد سداد كامل المصروفات، حسب المتطلبات السابقة وبحد أقصى ٧ مواد.</p>
+          <p class="academic-note" id="studentPolicy">التسجيل بعد سداد كامل المصروفات، حسب المتطلبات السابقة وحد الساعات والمواد في ملفك.</p>
         </section>
         <div class="hero">
           <div class="hero-copy">
@@ -242,7 +243,7 @@
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
 <script src="/static/i18n.js?v=12"></script>
-<script src="/static/portal.js?v=1"></script>
-<script src="/static/app.js?v=11"></script>
+<script src="/static/portal.js?v=2"></script>
+<script src="/static/app.js?v=12"></script>
 </body>
 </html>

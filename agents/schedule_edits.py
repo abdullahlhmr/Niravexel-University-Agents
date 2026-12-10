@@ -197,6 +197,17 @@ def advance(chat_id, sid, request, ar):
 
 def respond(message, chat_id, sid, ar):
     text = normalize(message)
+    correction = re.fullmatch(r'(?:لا\s+)?(?:قصدي|اقصد|انا اقصد)\s+(.+)', text)
+    if correction:
+        old = enrollment.current_edit(chat_id, sid)
+        if old and not old['done']:
+            request = dict(old['request'])
+            request.setdefault('kind', 'swap' if request.get('remove') and request.get('add') else 'drop' if request.get('remove') else 'add')
+            target = 'old_text' if request.get('remove') else 'new_text'
+            request.pop('remove' if target == 'old_text' else 'add', None)
+            request[target] = clean_course(correction[1])
+            enrollment.cancel_edit(chat_id, sid)
+            return advance(chat_id, sid, request, ar)
     if text in {"الغاء التعديل", "الغي التعديل", "الغي الطلب", "خلاص بلاش", "cancel edit"}:
         canceled = enrollment.cancel_edit(chat_id, sid)
         return (("اتلغى طلب التعديل." if ar else "Edit canceled.") if canceled else
@@ -263,7 +274,9 @@ def clarify(message, chat_id, sid, ar):
     # Resolve only against the choices actually shown in this conversation.
     ordinals = {'الاولي': 1, 'الاول': 1, 'اول واحده': 1, 'التانيه': 2,
                 'الثانيه': 2, 'التاني': 2, 'تاني واحده': 2, 'التالته': 3, 'الثالثه': 3}
-    selection = re.sub(r'^(?:اختار رقم|اختار|اختيار|رقم|الماده رقم)\s+', '', answer)
+    selection = re.sub(r'^(?:بدلها ب|بدلها بال|حط مكانها |اختار رقم |اختار |اختيار |رقم |الماده رقم )', '', answer)
+    if selection in {'تانيه', 'ثانيه', 'اولي', 'اول', 'تالتة', 'تالته'}:
+        selection = 'ال' + selection
     index = int(selection) if re.fullmatch(r'\d{1,3}', selection) else ordinals.get(selection)
     if index is not None:
         choices = request.get('choices', [])

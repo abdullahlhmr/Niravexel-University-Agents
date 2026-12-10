@@ -42,6 +42,21 @@ class SectionTest(unittest.TestCase):
         e.confirm_plan(plan['id'])
         return e.timetable()['courses']
 
+    def test_section_verification_and_saved_preview_action(self):
+        self.register()
+        before = e.timetable()
+        preview = self.chat('عايز الخميس فاضي')
+        ref = re.search(r'أكد المواعيد ([a-f0-9]{10})', preview)[1]
+        actions = self.client.get(f'/api/chats/{self.cid}/pending-actions').json()['actions']
+        action = next(a for a in actions if a['ref'] == ref)
+        self.assertIn('قاعة', action['summary'])
+        with e._init() as db:
+            db.execute('CREATE TRIGGER block_times BEFORE UPDATE OF course_snapshot ON student_registrations BEGIN SELECT RAISE(IGNORE); END')
+        with self.assertRaisesRegex(ValueError, 'التحقق'):
+            sections.confirm(self.cid, 1, ref)
+        self.assertEqual(e.timetable(), before)
+        self.assertEqual(e._init().execute('SELECT status FROM section_requests WHERE ref=?', (ref,)).fetchone()[0], 'pending')
+
     def test_registration_assigns_non_overlapping_rooms_and_sections(self):
         courses = self.register()
         meetings = []

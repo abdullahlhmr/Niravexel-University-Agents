@@ -179,4 +179,7 @@ def confirm(chat_id, sid, ref):
             db.execute('UPDATE student_registrations SET course_snapshot=? WHERE student_id=? AND period=? AND code=? AND withdrawn=0',
                        (e._json(c), sid, e._period(sid), c['code']))
         db.execute("UPDATE section_requests SET status='completed' WHERE ref=?", (ref,))
+        actual = {c['code']: c for c in e.timetable(sid)['courses']}
+        if actual != {c['code']: c for c in after}:
+            raise ValueError('تعذر التحقق من المواعيد المحفوظة. لم يكتمل التعديل؛ أعد المحاولة.')
         return True

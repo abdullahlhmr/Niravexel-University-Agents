@@ -29,6 +29,29 @@ def records(chat_id, sid):
         return rows
 
 
+def review_summary(item, chat_id, sid):
+    """Render saved previews, never model-generated action instructions."""
+    from core.sections import describe
+    def courses(rows):
+        return '\n'.join(f"{c['code']} — {c['name']} · {c['credits']:g} ساعة\n{describe(c)}" for c in rows)
+    with history._lock:
+        if item['kind'] == 'registration':
+            plan = enrollment.get_plan(item['ref'], sid)
+            return f"مراجعة إضافة {len(plan['courses'])} مواد · {plan['credits']:g} ساعة\n" + courses(plan['courses'])
+        if item['kind'] == 'edit':
+            row = enrollment._init().execute('SELECT preview FROM schedule_edits WHERE ref=? AND student_id=? AND chat_id=?', (item['ref'], sid, chat_id)).fetchone()
+            preview = json.loads(row[0])
+            text = f"الساعات قبل التعديل {preview['before']:g}، وبعده {preview['after']:g}."
+            for key, label in [('old', 'سحب'), ('new', 'إضافة')]:
+                if preview[key]:
+                    text += '\n' + label + ': ' + courses([preview[key]])
+            return text
+        if item['kind'] == 'sections':
+            row = enrollment._init().execute('SELECT after_json FROM section_requests WHERE ref=? AND student_id=? AND chat_id=?', (item['ref'], sid, chat_id)).fetchone()
+            return 'المواعيد بعد التعديل:\n' + courses(json.loads(row[0]))
+        return 'سداد المصاريف كاملة مرة واحدة (تجريبي): ' + item['detail']
+
+
 def display(items, ar):
     if not items:
         return 'مفيش طلبات في الترم الحالي.' if ar else 'No requests in this term.'

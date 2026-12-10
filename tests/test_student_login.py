@@ -48,6 +48,29 @@ class StudentLoginTest(unittest.TestCase):
         self.client.post('/api/auth/logout')
         self.assertEqual(self.client.get('/api/enrollment/profile').status_code, 401)
 
+    def test_pending_action_buttons_are_scoped_and_repeated_confirmation_is_safe(self):
+        self.login()
+        cid = self.client.post('/api/chats', json={}).json()['id']
+        url = f'/api/chats/{cid}/pending-actions'
+        self.assertEqual(self.client.get(url).json()['actions'], [])
+        self.chat(cid, 'ادفع المصاريف')
+        payment = self.client.get(url).json()['actions'][0]
+        self.chat(cid, payment['confirm'])
+        self.chat(cid, payment['confirm'])
+        self.assertEqual(self.client.get(url).json()['actions'], [])
+        self.chat(cid, 'سجل مواد')
+        registration = self.client.get(url).json()['actions'][0]
+        self.chat(cid, registration['cancel'])
+        self.assertEqual(self.client.get(url).json()['actions'], [])
+        self.chat(cid, registration['confirm'])
+        sid = student_services.find_student('90001')
+        self.assertFalse(enrollment.timetable(sid)['courses'])
+        self.assertEqual(len(student_services.balance(sid)['receipts']), 1)
+        self.login('90002')
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.post('/api/auth/logout')
+        self.assertEqual(self.client.get(url).status_code, 401)
+
     def test_restart_preserves_imported_ids_and_gpa(self):
         history._conn.close()
         history._conn = None

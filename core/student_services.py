@@ -119,4 +119,7 @@ def confirm_payment(sid: int, ref: str) -> dict:
             if row[0] != account["due"]:
                 raise ValueError("الطلب لا يساوي كامل المستحق الحالي. راجع «مصاريفي». / Full balance required.")
             conn.execute("UPDATE tuition_payments SET paid=? WHERE ref=?", (time.time(), ref.upper()))
-        return {"cents": row[0], "due": balance(sid)["due"]}
+        due = balance(sid)['due']
+        if due != 0:
+            raise ValueError('تعذر التحقق من السداد الكامل. لم يكتمل الدفع؛ أعد المحاولة.')
+        return {"cents": row[0], "due": due}

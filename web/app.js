@@ -392,6 +392,7 @@ async function openChat(id) {
     renderConvNav();
     updateChatTitle();
     renderConversationFeedback(chatById(id));  // شريط «هل المحادثة مفيدة؟» أسفل المحادثة
+    refreshPendingActions();
   } catch (e) {
     toast(t("err_generic") + " — " + e.message, true);
   }
@@ -1446,6 +1447,56 @@ function finalizeStream(holder) {
   refreshStudentSelect();
   refreshHealth(); loadChats().then(()=>{ updateChatTitle(); renderConvNav(); });
   updateScrollBtn();
+  refreshPendingActions();
+}
+
+let pendingActionBusy = false;
+let pendingActionVersion = 0;
+async function refreshPendingActions() {
+  const chatId = state.currentChat;
+  const version = ++pendingActionVersion;
+  document.getElementById('pendingActionPanel')?.remove();
+  if (!chatId) return;
+  try {
+    const result = await api(`/api/chats/${chatId}/pending-actions`);
+    if (state.currentChat !== chatId || version !== pendingActionVersion || !result.actions.length) return;
+    const panel = document.createElement('section');
+    panel.id = 'pendingActionPanel'; panel.className = 'pending-actions';
+    panel.setAttribute('aria-label', LANG === 'ar' ? 'طلبات تنتظر تأكيدك' : 'Pending requests');
+    const heading = document.createElement('h3');
+    heading.textContent = LANG === 'ar' ? 'راجع طلبك ثم أكّد أو ألغِ' : 'Review, confirm or cancel';
+    panel.appendChild(heading);
+    const names = {registration:'تأكيد التسجيل', payment:'تأكيد الدفع التجريبي', edit:'تأكيد تعديل الجدول', sections:'تأكيد المواعيد'};
+    for (const action of result.actions) {
+      const card = document.createElement('div'); card.className = 'pending-action';
+      const detail = document.createElement('p'); detail.textContent = action.summary || action.detail;
+      card.appendChild(detail);
+      for (const cancelling of [false, true]) {
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = cancelling ? 'btn' : 'btn primary';
+        button.textContent = LANG === 'ar' ? (cancelling ? 'إلغاء الطلب' : names[action.kind]) : (cancelling ? 'Cancel request' : `Confirm ${action.kind}`);
+        button.addEventListener('click', async () => {
+          if (pendingActionBusy || state.streaming || state.currentChat !== chatId) return;
+          pendingActionBusy = true;
+          panel.querySelectorAll('button').forEach(b => b.disabled = true);
+          try {
+            const fresh = await api(`/api/chats/${chatId}/pending-actions`);
+            if (state.currentChat !== chatId || state.streaming) return;
+            const live = fresh.actions.find(a => a.kind === action.kind && a.ref === action.ref);
+            if (!live) { toast(LANG === 'ar' ? 'حالة الطلب اتغيرت؛ تم تحديث القائمة.' : 'Request status changed.'); return; }
+            selectOffice('');
+            const command = cancelling ? live.cancel : live.confirm;
+            const userDiv = addUserMsg(command, true, {attachments:[], created:Date.now()/1000, status:'sending'});
+            await streamChat({chat_id:chatId, message:command, attachments:[], lang:LANG, __userDiv:userDiv});
+          } catch (error) { toast(error.message, true); }
+          finally { pendingActionBusy = false; refreshPendingActions(); }
+        });
+        card.appendChild(button);
+      }
+      panel.appendChild(card);
+    }
+    els.messages.appendChild(panel);
+  } catch { /* Existing text confirmation remains available if refreshing fails. */ }
 }
 
 async function consumeSSE(res, holder, buf, stateRef) {

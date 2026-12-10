@@ -746,3 +746,10 @@ body { background:var(--bg); }
 .msg.ai .body table { font-size:14px; }
 .msg.ai .who { color:var(--txt); font-size:14px; }
 @media(max-width:600px) { .msg.ai .body { padding:15px; font-size:15px; } }
+
+.pending-actions { margin:20px 0; padding:18px; border:1px solid var(--line2); background:var(--card); border-radius:12px; color:var(--txt); }
+.pending-actions h3 { margin:0 0 12px; font-size:17px; }
+.pending-action { padding:12px 0; border-top:1px solid var(--line); }
+.pending-action p { line-height:1.8; overflow-wrap:anywhere; white-space:pre-line; }
+.pending-action button { margin-inline-end:8px; margin-block:4px; min-height:44px; }
+.pending-action button:disabled { opacity:.55; cursor:wait; }

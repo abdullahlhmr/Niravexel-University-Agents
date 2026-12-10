@@ -2,12 +2,12 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const majors = {COMMON:'مشترك',AI:'الذكاء الاصطناعي',SEC:'الأمن السيبراني',BIO:'المعلوماتية الحيوية'};
-  let section='students', page=1, requestVersion=0, detailVersion=0;
+  let section='students', page=1, requestVersion=0, detailVersion=0, editorVersion=0;
   const number = n => new Intl.NumberFormat('ar-EG').format(n);
   const money = n => number(n) + ' جنيه تجريبي';
   function node(tag, text) { const el=document.createElement(tag); if(text!=null) el.textContent=String(text); return el; }
   function error(message='') { $('error').textContent=message; $('error').hidden=!message; }
-  function signedIn(on) { $('login').hidden=on; $('dashboard').hidden=!on; $('logout').hidden=!on; if(!on) { requestVersion++; detailVersion++; $('metrics').replaceChildren(); $('results').replaceChildren(); $('studentDetail').replaceChildren(); $('studentDetail').hidden=true; } }
+  function signedIn(on) { $('login').hidden=on; $('dashboard').hidden=!on; $('logout').hidden=!on; if(!on) { $('editSuccess').hidden=true; editorVersion++; $('editor').close(); requestVersion++; detailVersion++; $('metrics').replaceChildren(); $('results').replaceChildren(); $('studentDetail').replaceChildren(); $('studentDetail').hidden=true; } }
   async function api(path, body) {
     const res=await fetch('/api/admin/'+path, {method:body===undefined?'GET':'POST', cache:'no-store', headers:body===undefined?{}:{'Content-Type':'application/json'}, body:body===undefined?undefined:JSON.stringify(body)});
     const data=await res.json();
@@ -41,7 +41,7 @@
           const b=node('button','عرض الملف');b.setAttribute('aria-label','عرض ملف '+s.student_number);b.addEventListener('click',()=>detail(s.student_number));
           return [s.student_number,s.name,s.study_year+' / '+s.term,majors[s.track],s.cgpa==null?'غير محدد':s.cgpa.toFixed(2),money(s.due),b];
         })));
-      } else $('results').append(table(['الكود','المقرر','الساعات','المتطلبات','الحالة'],d.items.map(c=>[c.code,c.name,c.credits,c.prerequisites.join('، ')||'بدون',c.active?'مطروحة':'غير مطروحة'])));
+      } else $('results').append(table(['الكود','المقرر','الساعات','المتطلبات','الحالة','تعديل'],d.items.map(c=>{const b=node('button','تعديل المادة');b.setAttribute('aria-label','تعديل المادة '+c.code);b.onclick=()=>editForm('courses',c.code);return [c.code,c.name,c.credits,c.prerequisites.join('، ')||'بدون',c.active?'مطروحة':'غير مطروحة',b];})));
       const pages=Math.max(1,Math.ceil(d.total/d.page_size));
       $('pageInfo').textContent=`صفحة ${number(page)} من ${number(pages)} · ${number(d.total)} نتيجة`;
       $('prev').disabled=page<=1;$('next').disabled=page>=pages;
@@ -53,6 +53,7 @@
       const d=await api('students/'+encodeURIComponent(id));if(version!==detailVersion)return;
       const box=$('studentDetail');box.replaceChildren();box.hidden=false;
       const p=d.profile;
+      const edit=node('button','تعديل بيانات الطالب');edit.onclick=()=>editForm('students',id);box.append(edit);
       box.append(node('h2',p.name),node('p',`الرقم ${p.student_number} · سنة ${p.study_year} / ترم ${p.term} · ${majors[p.track]} · GPA ${p.cgpa??'غير محدد'}`));
       box.append(node('p',`حد التسجيل: ${p.max_courses} مواد و${p.max_credits} ساعة · المتبقي من المصاريف: ${money(d.account.due/100)}`));
       box.append(node('h3',`الجدول المحفوظ · ${d.schedule.courses.length} مواد · ${d.schedule.credits} ساعة`));
@@ -64,6 +65,54 @@
       box.scrollIntoView({behavior:'smooth',block:'start'});
     } catch(e) { error(e.message); }
   }
+  const labels={name:'الاسم',cgpa:'المعدل التراكمي GPA',study_year:'السنة الدراسية',term:'الفصل الدراسي',track:'القسم',passed_courses:'المواد المجتازة',credits:'الساعات',prerequisites:'المتطلبات السابقة',active:'طرح المادة'};
+  function display(value) { return Array.isArray(value)?value.join('، ')||'بدون':typeof value==='boolean'?(value?'مطروحة':'غير مطروحة'):value==null?'غير محدد':majors[value]||String(value); }
+  async function editForm(kind,key) {
+    const generation=++editorVersion;
+    try {
+      const d=await api('edit/'+kind+'/'+encodeURIComponent(key));
+      if(generation!==editorVersion)return;
+      const dialog=$('editor'), box=$('editBody');box.replaceChildren();
+      $('editTitle').textContent=(kind==='students'?'تعديل الطالب ':'تعديل المادة ')+key;
+      const form=node('form'), fields=node('fieldset');fields.className='edit-fields';
+      const inputs={}, student=kind==='students';
+      const names=student?['name','cgpa','study_year','term','track','passed_courses']:['name','credits','prerequisites','active'];
+      for(const key of names) {
+        const label=node('label',labels[key]);
+        let input;
+        const options=key==='track'?majors:key==='study_year'?{1:'الأولى',2:'الثانية',3:'الثالثة',4:'الرابعة'}:key==='term'?{1:'الأول',2:'الثاني'}:key==='active'?{true:'مطروحة',false:'غير مطروحة'}:null;
+        if(options) {input=node('select');for(const [value,text] of Object.entries(options)){const o=node('option',text);o.value=value;input.append(o);}}
+        else {input=node('input');input.type=['cgpa','credits'].includes(key)?'number':'text';if(input.type==='number'){input.min=key==='cgpa'?'0':'0.01';input.max=key==='cgpa'?'4':'12';input.step='any';}if(key==='name'){input.required=true;input.maxLength=student?120:200;}if(key==='credits')input.required=true;}
+        input.value=Array.isArray(d.record[key])?d.record[key].join(', '):d.record[key]??'';
+        input.name=key;label.append(input);fields.append(label);inputs[key]=input;
+      }
+      if(student) {
+        const tracks=()=>{const common=Number(inputs.study_year.value)<=2;inputs.track.disabled=common;if(common)inputs.track.value='COMMON';else if(inputs.track.value==='COMMON')inputs.track.value='AI';};
+        inputs.study_year.onchange=tracks;tracks();
+      }
+      form.append(fields,node('p','أكواد المواد مفصولة بفاصلة أو مسافة. الرقم الجامعي وكود المقرر ثابتان.'));
+      const notice=node('p',student?'تغيير السنة أو الترم أو القسم يتوقف عند وجود سداد أو تسجيل حالي.':'تعديل اسم المادة يخص الكتالوج والتسجيلات القادمة؛ السجلات السابقة تحتفظ بالاسم المحفوظ. الساعات والمتطلبات والطرح لا تتغير مع وجود تسجيلات قائمة.');
+      form.append(notice);
+      const feedback=node('p');feedback.setAttribute('role','alert');form.append(feedback);
+      const review=node('div'), submit=node('button','مراجعة التغييرات');submit.className='primary';submit.type='submit';form.append(review,submit);
+      box.append(form);dialog.showModal();
+      form.onsubmit=async event=>{
+        event.preventDefault();submit.disabled=true;feedback.textContent='';
+        const changes={};for(const key of names){const value=inputs[key].value;changes[key]=['cgpa','credits','study_year','term'].includes(key)?(value===''?null:Number(value)):['passed_courses','prerequisites'].includes(key)?value.split(/[\s,،]+/).filter(Boolean):key==='active'?value==='true':value;}
+        const payload={version:d.version,changes};
+        try {
+          const result=await api('edit/'+kind+'/'+encodeURIComponent(key)+'/preview',payload);
+          if(generation!==editorVersion)return;
+          fields.disabled=true;submit.hidden=true;review.replaceChildren(node('h3','راجع التغييرات قبل الحفظ'),table(['الحقل','قبل','بعد'],Object.entries(result.changes).map(([k,v])=>[labels[k],display(v.before),display(v.after)])),node('p','الحفظ يلغي معاينات الطلبات المعلقة المتأثرة، ويلزم تجهيزها من جديد.'));
+          const save=node('button','تأكيد الحفظ'), back=node('button','رجوع للتعديل');save.type=back.type='button';save.className='primary';review.append(save,back);
+          back.onclick=()=>{fields.disabled=false;submit.hidden=false;review.replaceChildren();};
+          save.onclick=async()=>{save.disabled=back.disabled=true;feedback.textContent='';try{await api('edit/'+kind+'/'+encodeURIComponent(key)+'/save',payload);if(generation!==editorVersion)return;dialog.close();editorVersion++;await refresh();if(student)await detail(key);$('editSuccess').textContent='تم حفظ التعديلات بنجاح.';$('editSuccess').hidden=false;}catch(e){feedback.textContent=e.message;}finally{save.disabled=back.disabled=false;}};
+        } catch(e) {feedback.textContent=e.message;} finally {submit.disabled=false;}
+      };
+    } catch(e) {error(e.message);}
+  }
+  $('editClose').onclick=()=>{$('editor').close();editorVersion++;};
+  $('editor').addEventListener('cancel',()=>{editorVersion++;});
   async function refresh() {try { await overview(); await load(); } catch(e) { error(e.message); } }
   $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;error();try{await api('login',{password:$('password').value});$('password').value='';signedIn(true);await refresh();}catch(err){error(err.message);}finally{b.disabled=false;}});
   $('logout').addEventListener('click',async()=>{try{await api('logout',{});signedIn(false);}catch(e){error(e.message);}});

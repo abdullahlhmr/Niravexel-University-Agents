@@ -86,3 +86,82 @@ class AdminTest(unittest.TestCase):
         reply=self.client.post('/api/admin/login',json={'password':self.password})
         self.assertEqual(reply.status_code,400)
         self.assertIn('خمس دقائق',reply.json()['detail'])
+
+    def edit_request(self, kind, key, changes, action='save', version=None):
+        if version is None:
+            version=self.client.get(f'/api/admin/edit/{kind}/{key}').json()['version']
+        return self.client.post(f'/api/admin/edit/{kind}/{key}/{action}',json={'version':version,'changes':changes})
+
+    def test_student_review_save_stale_version_and_limits(self):
+        self.login()
+        route='/api/admin/edit/students/950001'
+        initial=self.client.get(route).json()
+        preview=self.edit_request('students','950001',{'name':'اسم معدل','cgpa':1.8},'preview')
+        self.assertEqual(preview.status_code,200,preview.text)
+        self.assertEqual(self.client.get(route).json()['record']['cgpa'],2.5)
+        saved=self.edit_request('students','950001',{'name':'اسم معدل','cgpa':1.8})
+        self.assertEqual(saved.status_code,200,saved.text)
+        profile=self.client.get('/api/admin/students/950001').json()['profile']
+        self.assertEqual((profile['name'],profile['max_courses'],profile['max_credits']),('اسم معدل',5,15))
+        stale=self.edit_request('students','950001',{'cgpa':3},version=initial['version'])
+        self.assertEqual(stale.status_code,400)
+        self.assertEqual(history._db().execute('SELECT COUNT(*) FROM admin_audit').fetchone()[0],1)
+        for changes in ({'cgpa':5},{'cgpa':True},{'study_year':5},{'name':''},{'student_number':'other'},{'passed_courses':['NOTFOUND']}):
+            self.assertEqual(self.edit_request('students','950001',changes).status_code,400)
+
+    def test_academic_edit_cancels_previews_and_protects_active_registration(self):
+        self.login()
+        sid=student_services.find_student('950001')
+        ref,_=student_services.payment_preview(sid,None)
+        student_services.confirm_payment(sid,ref)
+        draft=enrollment.prepare_required(sid)
+        self.assertEqual(self.edit_request('students','950001',{'cgpa':3}).status_code,200)
+        with self.assertRaises(ValueError):
+            enrollment.confirm_plan(draft['id'],sid)
+        plan=enrollment.prepare_required(sid)
+        enrollment.confirm_plan(plan['id'],sid)
+        for changes in ({'cgpa':1.8},{'study_year':4},{'track':'AI'},{'passed_courses':['GEN211']}):
+            reply=self.edit_request('students','950001',changes)
+            self.assertEqual(reply.status_code,400,reply.text)
+        self.assertEqual(self.edit_request('students','950001',{'name':'اسم صحيح'}).status_code,200)
+        self.assertEqual(len(enrollment.timetable(sid)['courses']),7)
+
+    def test_course_validation_cycle_and_registration_snapshots(self):
+        self.login()
+        old=enrollment.get_course('NUNI301')
+        preview=self.edit_request('courses','NUNI301',{'credits':3},'preview')
+        self.assertEqual(preview.status_code,200,preview.text)
+        self.assertEqual(enrollment.get_course('NUNI301')['credits'],old['credits'])
+        for changes in ({'credits':0},{'active':'false'},{'prerequisites':['NUNI301']},{'prerequisites':['UNKNOWN']}):
+            self.assertEqual(self.edit_request('courses','NUNI301',changes).status_code,400)
+        self.assertEqual(self.edit_request('courses','GEN002',{'prerequisites':['NUNI301']}).status_code,200)
+        self.assertEqual(self.edit_request('courses','NUNI301',{'prerequisites':['GEN002']}).status_code,400)
+        self.assertEqual(self.edit_request('courses','NUNI301',{'credits':3}).status_code,200)
+        sid=student_services.find_student('950001')
+        ref,_=student_services.payment_preview(sid,None)
+        student_services.confirm_payment(sid,ref)
+        enrollment.confirm_plan(enrollment.prepare_required(sid)['id'],sid)
+        for changes in ({'credits':4},{'active':False},{'prerequisites':['GEN002']}):
+            self.assertEqual(self.edit_request('courses','NUNI301',changes).status_code,400)
+        self.assertEqual(self.edit_request('courses','NUNI301',{'name':'مهارات جامعية معدلة'}).status_code,200)
+        snapshot=next(c for c in enrollment.timetable(sid)['courses'] if c['code']=='NUNI301')
+        self.assertEqual(snapshot['name'],old['name'])
+
+    def test_edit_requires_admin_and_same_origin(self):
+        self.client.post('/api/auth/login',json={'student_number':'950001'})
+        self.assertEqual(self.client.get('/api/admin/edit/students/950001').status_code,401)
+        self.assertEqual(self.client.post('/api/admin/edit/students/950001/save',json={}).status_code,401)
+        self.login()
+        self.assertEqual(self.client.post('/api/admin/edit/students/950001/save',json={},headers={'Origin':'https://external.example'}).status_code,403)
+        self.assertEqual(self.client.get('/api/admin/edit/courses/MAS101').status_code,404)
+        self.assertEqual(self.client.get('/api/admin/edit/courses/nuni301').status_code,404)
+
+    def test_new_cohort_and_inactive_course_apply_to_agent_reads(self):
+        self.login()
+        reply=self.edit_request('students','950001',{'study_year':4,'track':'AI','term':2,'passed_courses':['GEN211']})
+        self.assertEqual(reply.status_code,200,reply.text)
+        sid=student_services.find_student('950001')
+        self.assertEqual(enrollment.active_semester(sid)['track'],'AI')
+        self.assertEqual(enrollment.get_profile(sid)['passed_courses'],['GEN211'])
+        self.assertEqual(self.edit_request('courses','AI421',{'active':False}).status_code,200)
+        self.assertNotIn('AI421',[c['code'] for c in enrollment.list_courses(student_id=sid)])

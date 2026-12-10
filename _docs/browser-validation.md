@@ -15,3 +15,13 @@ Found and fixed a welcome-screen note that hardcoded seven courses. It now displ
 ## Admin browser check
 
 The first read-only admin dashboard was tested in the same isolated setup: rejected password, successful login, overview totals, student ID search, seven-course timetable and receipt, NUNI301 search, an empty year filter, and logout followed by reload. No JavaScript console errors were observed. Admin password tests use temporary credentials; no shared or default admin password is installed.
+
+
+## 2026-12-10 — Admin editing
+
+Isolated temporary database, synthetic student 910001; no live records modified.
+Browser: authenticated admin, edited name and GPA 2.5→1.8, reviewed before/after,
+confirmed save and observed 5-course/15-credit limits. Edited NUNI301 hours 2→3;
+Back returned to the form, a self-prerequisite was rejected, corrected preview saved.
+Reopened form showed 3 hours; changing to 4 then cancelling retained 3.
+Inspected rendered RTL form; browser console errors: none.

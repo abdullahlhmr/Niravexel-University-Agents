@@ -2,14 +2,15 @@
 <html lang="ar" dir="rtl">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>لوحة الإدارة — جامعة نيرافكسل</title>
-<link rel="icon" href="/static/assets/niravexel-crest.svg"><link rel="stylesheet" href="/static/admin.css?v=1"></head>
+<link rel="icon" href="/static/assets/niravexel-crest.svg"><link rel="stylesheet" href="/static/admin.css?v=2"></head>
 <body>
 <header><div class="brand"><img src="/static/assets/niravexel-crest.svg" alt="شعار الجامعة"><div><strong>جامعة نيرافكسل</strong><small>لوحة الإدارة · بيئة تجريبية محلية</small></div></div><nav><a href="/">بوابة الطالب</a><button id="logout" hidden>تسجيل الخروج</button></nav></header>
 <main>
-<section id="login" class="login card"><p class="eyebrow">وصول المدير</p><h1>متابعة الجامعة من مكان واحد</h1><p>دخول مستقل عن حسابات الطلبة. هذه النسخة تعرض البيانات والجداول والسداد دون تغييرها.</p>
+<section id="login" class="login card"><p class="eyebrow">وصول المدير</p><h1>متابعة الجامعة من مكان واحد</h1><p>دخول مستقل عن حسابات الطلبة. متابعة الجداول والسداد، وتعديل بيانات الطلبة والمقررات بعد المراجعة.</p>
 <p id="setup" hidden>لتجهيز كلمة مرور المدير، شغّل <code dir="ltr">py admin_setup.py</code> من مجلد المشروع، ثم حدّث الصفحة.</p>
 <form id="loginForm"><label for="password">كلمة مرور المدير</label><input id="password" type="password" autocomplete="current-password" required maxlength="256"><button class="primary" type="submit">الدخول للوحة الإدارة</button></form></section>
 <p id="error" role="alert" hidden></p>
+<p id="editSuccess" role="status" hidden></p>
 <section id="dashboard" hidden>
 <div class="title"><div><p class="eyebrow">المتابعة والإحصائيات</p><h1>نظرة على الجامعة</h1><p>حالة كل طالب في فصله الدراسي الحالي · جميع المدفوعات تجريبية</p></div><button id="refresh">تحديث البيانات</button></div>
 <div id="metrics" class="metrics" aria-label="إحصائيات الجامعة"></div>
@@ -18,5 +19,5 @@
 <div id="results" class="table-wrap" aria-live="polite"></div><div class="pagination"><button id="prev">السابق</button><span id="pageInfo"></span><button id="next">التالي</button></div></section>
 <section id="studentDetail" class="card" aria-label="تفاصيل الطالب" hidden></section>
 </section>
-</main><footer>لوحة محلية للعرض والمتابعة · لا يتم إجراء دفع أو تسجيل من هذه الشاشة</footer><script src="/static/admin.js?v=1"></script>
+</main><dialog id="editor" aria-labelledby="editTitle"><div class="title"><h2 id="editTitle"></h2><button id="editClose" type="button">إلغاء وإغلاق</button></div><div id="editBody"></div></dialog><footer>لوحة محلية للإدارة والمتابعة · لا يتم إجراء دفع أو تسجيل من هذه الشاشة</footer><script src="/static/admin.js?v=2"></script>
 </body></html>

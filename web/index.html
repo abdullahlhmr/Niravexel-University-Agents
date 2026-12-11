@@ -17,12 +17,21 @@
   <form id="studentLoginForm" class="login-card">
     <span class="login-kicker">بوابة الخدمات الطلابية</span>
     <h1 id="loginTitle">أهلًا بك في جامعتك</h1>
-    <p>ادخل برقمك الجامعي للوصول إلى ملفك ومصروفاتك وجدولك الدراسي.</p>
+    <p>ادخل برقمك الجامعي وكلمة مرورك للوصول إلى ملفك ومصروفاتك وجدولك الدراسي.</p>
     <label for="loginStudentNumber">الرقم الجامعي</label>
     <input id="loginStudentNumber" name="student_number" inputmode="numeric" autocomplete="username" dir="ltr" maxlength="20" placeholder="اكتب الرقم الموجود في كشف الطلبة" required>
+    <label for="loginPassword">كلمة المرور</label>
+    <input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required>
     <p id="loginError" class="login-error" role="alert" aria-live="polite"></p>
     <button type="submit">الدخول إلى حسابي ←</button>
-    <small>بيئة جامعية محلية للتجربة · الدخول بالرقم الجامعي فقط</small>
+    <small>جامعة تجريبية · للحصول على كلمة مرور مؤقتة تواصل مع الإدارة</small>
+  </form>
+  <form id="passwordForm" class="login-card" hidden>
+    <h1>تغيير كلمة المرور</h1><p>اختار كلمة مرور خاصة بك من 12 إلى 128 حرفًا. بعد الحفظ سجّل الدخول من جديد.</p>
+    <label for="currentPassword">كلمة المرور الحالية أو المؤقتة</label><input id="currentPassword" type="password" autocomplete="current-password" required maxlength="128">
+    <label for="newPassword">كلمة المرور الجديدة</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+    <label for="confirmPassword">تأكيد كلمة المرور الجديدة</label><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="128">
+    <p id="passwordError" role="alert" class="login-error"></p><button type="submit">حفظ كلمة المرور</button><button type="button" id="passwordBack">العودة لتسجيل الدخول</button>
   </form>
   <p class="login-footer">شؤون الطلاب · المصروفات · تسجيل المقررات</p>
 </section>
@@ -146,7 +155,7 @@
       </div>
 
       <div class="tb-cluster tb-right">
-        <button id="studentLogout" class="logout-button" hidden>تسجيل الخروج</button>
+        <button id="studentLogout" class="logout-button" hidden>تسجيل الخروج</button><button class="logout-button" id="studentPasswordChange" type="button" hidden>تغيير كلمة المرور</button>
         <button id="shareBtn" class="tb-icon" data-i18n-title="share_conversation" title="مشاركة المحادثة" aria-label="Share conversation">
           <svg class="ic"><use href="#i-share"/></svg>
         </button>
@@ -243,7 +252,7 @@
 <div id="modalRoot"></div>
 <div id="toastRoot"></div>
 <script src="/static/i18n.js?v=12"></script>
-<script src="/static/portal.js?v=2"></script>
+<script src="/static/portal.js?v=3"></script>
 <script src="/static/app.js?v=12"></script>
 </body>
 </html>

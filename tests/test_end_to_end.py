@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 from app import app
-from core import enrollment, history, student_services
+from core import student_auth, enrollment, history, student_services
 from core.roster_import import import_records
 
 
@@ -25,6 +25,8 @@ class AllCohortsJourneyTest(unittest.TestCase):
                             study_year=year, track=track, cgpa=gpa, source='journey fixture', source_row=i*3+j)
                        for i, (year, track) in enumerate(cohorts) for j, gpa in enumerate((1.8, 2.5, 3.5))]
             import_records(records)
+            for record in records:
+                student_auth.set_password(student_services.find_student(record['student_number']),'test-student-password',temporary=False)
             client = stack.enter_context(TestClient(app))
             stack.enter_context(patch('agents.orchestrator.resolve_provider', side_effect=AssertionError('Deterministic workflow must not need a model')))
             def chat(cid, text):
@@ -36,7 +38,7 @@ class AllCohortsJourneyTest(unittest.TestCase):
             previous_chat = None
             for record in records:
                 with self.subTest(year=record['study_year'], track=record['track'], gpa=record['cgpa']):
-                    profile = client.post('/api/auth/login', json={'student_number': record['student_number']}).json()['student']
+                    profile = client.post('/api/auth/login', json={'student_number': record['student_number'],'password':'test-student-password'}).json()['student']
                     self.assertEqual((profile['study_year'], profile['track'], profile['cgpa']),
                                      (record['study_year'], record['track'], record['cgpa']))
                     self.assertEqual(client.get('/api/chats').json()['chats'], [])

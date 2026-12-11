@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]      # university-ai-agents/
@@ -74,6 +75,17 @@ def load_config() -> dict:
                         cfg[k] = v
         except Exception:
             pass  # ملف تالف → نرجع للإعدادات الافتراضية
+    if os.environ.get('NIRAVEXEL_PUBLIC_URL'):
+        cfg['provider'] = os.environ.get('NIRAVEXEL_PROVIDER', 'offline')
+        if cfg['provider'] not in ('offline','groq','gemini','openrouter'):
+            raise ValueError('Hosted provider must be offline, groq, gemini or openrouter.')
+        for provider in ('groq','gemini','openrouter'):
+            cfg['api_keys'][provider] = os.environ.get(provider.upper()+'_API_KEY','')
+        cfg['model_keys'] = {}
+        cfg['ollama_url'] = ''
+        cfg['web_search'] = False
+        cfg['deep_think'] = False
+        cfg['embed'] = {'provider':'none'}
     return cfg
 
 
@@ -121,7 +133,7 @@ def resolve_provider(cfg: dict) -> dict:
     keys = cfg.get("api_keys") or {}
     main_models = cfg.get("main_models") or DEFAULT_CONFIG["main_models"]
     ollama_url = cfg.get("ollama_url", DEFAULT_CONFIG["ollama_url"])
-    ollama_models = _ollama_models(ollama_url) or []
+    ollama_models = (_ollama_models(ollama_url) or []) if ollama_url else []
     ollama_up = bool(ollama_models)
 
     order = [want] if want != "auto" else ["ollama", "groq", "openrouter", "gemini"]

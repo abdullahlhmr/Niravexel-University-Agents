@@ -23,11 +23,13 @@ class StudentLoginTest(unittest.TestCase):
         self.records = [dict(student_number='90001', name='طالب أول', study_year=1, track='COMMON', cgpa=3.35, source='test', source_row=1),
                         dict(student_number='90002', name='طالبة ثانية', study_year=3, track='SEC', cgpa=1.85, source='test', source_row=2)]
         import_records(self.records)
+        for record in self.records:
+            student_auth.set_password(student_services.find_student(record['student_number']),'test-student-password',temporary=False)
         self.client = self.stack.enter_context(TestClient(app))
         self.stack.enter_context(patch('agents.orchestrator.resolve_provider', side_effect=AssertionError('Unexpected LLM call')))
 
     def login(self, number='90001'):
-        response = self.client.post('/api/auth/login', json={'student_number': number})
+        response = self.client.post('/api/auth/login', json={'student_number': number,'password':'test-student-password'})
         self.assertEqual(response.status_code, 200)
         return response.json()['student']
 
@@ -41,7 +43,7 @@ class StudentLoginTest(unittest.TestCase):
     def test_login_required_unknown_and_demo_ids_rejected_and_logout(self):
         self.assertEqual(self.client.get('/api/chats').status_code, 401)
         for number in ('1000', 'unknown', '999999999'):
-            self.assertEqual(self.client.post('/api/auth/login', json={'student_number': number}).status_code, 400)
+            self.assertEqual(self.client.post('/api/auth/login', json={'student_number': number,'password':'test-student-password'}).status_code, 400)
         profile = self.login('٩٠٠٠١')
         self.assertEqual(profile['student_number'], '90001')
         self.assertEqual(profile['max_credits'], 21)

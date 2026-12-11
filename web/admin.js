@@ -53,6 +53,14 @@
       const d=await api('students/'+encodeURIComponent(id));if(version!==detailVersion)return;
       const box=$('studentDetail');box.replaceChildren();box.hidden=false;
       const p=d.profile;
+      const reset=node('button','إصدار / إعادة تعيين كلمة المرور');
+      reset.onclick=()=>{
+        const panel=node('div');panel.className='card';
+        panel.append(node('p','سيتم إلغاء جلسات الطالب وكلمة مروره القديمة. سلّمه الكلمة المؤقتة بشكل خاص، وسيغيّرها أول دخول.'));
+        const yes=node('button','تأكيد إصدار كلمة مؤقتة'), no=node('button','إلغاء');panel.append(yes,no);box.prepend(panel);reset.disabled=true;
+        no.onclick=()=>{panel.remove();reset.disabled=false;};
+        yes.onclick=async()=>{yes.disabled=true;try{const r=await api('students/'+encodeURIComponent(id)+'/password-reset',{});panel.replaceChildren(node('p','كلمة مؤقتة للطالب '+r.student_number+' — تظهر هنا مرة واحدة:'),node('code',r.temporary_password),node('p','لا تشاركها في مجموعة أو تضعها على GitHub.'));const close=node('button','تم تسليمها — إخفاء');close.onclick=()=>{panel.remove();reset.disabled=false;};panel.append(close);}catch(e){error(e.message);yes.disabled=false;}};
+      };box.append(reset);
       const edit=node('button','تعديل بيانات الطالب');edit.onclick=()=>editForm('students',id);box.append(edit);
       box.append(node('h2',p.name),node('p',`الرقم ${p.student_number} · سنة ${p.study_year} / ترم ${p.term} · ${majors[p.track]} · GPA ${p.cgpa??'غير محدد'}`));
       box.append(node('p',`حد التسجيل: ${p.max_courses} مواد و${p.max_credits} ساعة · المتبقي من المصاريف: ${money(d.account.due/100)}`));

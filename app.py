@@ -31,7 +31,7 @@ from core import cvgen, enrollment, extract, gpatool, history, knowledge, metric
 from core.config import DATA_DIR, ROOT, UPLOAD_DIR, load_config, resolve_provider, save_config
 from agents.orchestrator import run_stream
 from agents.registry import AGENTS, ORCHESTRATOR
-from core import student_auth
+from core import student_auth, web_security
 
 WEB_DIR = ROOT / "web"
 app = FastAPI(title="University AI MAS — فريق الوكلاء الأكاديمي", version="1.0.0")
@@ -42,23 +42,30 @@ app.include_router(admin_router)
 @app.middleware("http")
 async def student_session_guard(request: Request, call_next):
     path = request.url.path
+    origin = web_security.public_origin()
+    if origin and request.headers.get('host') != origin.split('://',1)[1]:
+        return JSONResponse({'error':'عنوان الموقع غير صحيح.'},status_code=400)
+    if request.method not in ('GET','HEAD','OPTIONS') and not web_security.same_origin(request):
+        return JSONResponse({'error':'مصدر الطلب غير مسموح.'},status_code=403)
     if path.startswith('/api/admin/'):
         response = await call_next(request)
         response.headers['Cache-Control'] = 'no-store'
         return response
-    if not student_auth.enabled() or not (path.startswith('/api/') or path.startswith('/share/')):
+    if not (student_auth.enabled() or origin) or not (path.startswith('/api/') or path.startswith('/share/')):
         return await call_next(request)
     if path.startswith('/api/auth/'):
         return await call_next(request)
     sid = student_auth.session_student(request.cookies.get(student_auth.COOKIE))
     if sid is None:
         return JSONResponse({'error': 'سجّل دخول بالرقم الجامعي أولًا.'}, status_code=401)
+    if student_auth.must_change(sid):
+        return JSONResponse({'error':'غيّر كلمة المرور المؤقتة أولًا.','password_change_required':True},status_code=403)
     match = re.match(r'/api/chats/([^/]+)(?:/|$)', path)
     cid = match[1] if match and match[1] != 'search' else request.query_params.get('chat_id')
     if cid and not student_auth.owns_chat(cid, sid):
         return JSONResponse({'error': 'المحادثة غير موجودة في حسابك.'}, status_code=404)
     admin_write = request.method not in ('GET', 'HEAD') and (
-        path in ('/api/reindex', '/api/enrollment/profile', '/api/enrollment/courses'))
+        path in ('/api/settings', '/api/reindex', '/api/enrollment/profile', '/api/enrollment/courses'))
     if admin_write or path.startswith(('/api/share/', '/share/', '/api/library', '/api/upload')) or path.endswith('/share'):
         return JSONResponse({'error': 'الخدمة غير متاحة من حساب الطالب.'}, status_code=403)
     token = student_auth.current_student.set(sid)
@@ -69,13 +76,13 @@ async def student_session_guard(request: Request, call_next):
 
 
 @app.post('/api/auth/login')
-def student_login(body: dict):
+def student_login(request: Request, body: dict):
     try:
-        token, sid = student_auth.login(body.get('student_number', ''))
+        token, sid = student_auth.login(body.get('student_number', ''),body.get('password',''),request.client.host if request.client else 'proxy')
     except ValueError as exc:
         return JSONResponse({'error': str(exc)}, status_code=400)
-    response = JSONResponse({'student': student_auth.profile(sid)})
-    response.set_cookie(student_auth.COOKIE, token, httponly=True, samesite='strict', path='/')
+    response = JSONResponse({'student': None if student_auth.must_change(sid) else student_auth.profile(sid), 'password_change_required':student_auth.must_change(sid)})
+    response.set_cookie(student_auth.COOKIE, token, httponly=True, samesite='strict', path='/', secure=bool(web_security.public_origin()) or request.url.scheme=='https', max_age=43200)
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -83,7 +90,21 @@ def student_login(body: dict):
 @app.get('/api/auth/me')
 def student_me(request: Request):
     sid = student_auth.session_student(request.cookies.get(student_auth.COOKIE))
-    return {'required': student_auth.enabled(), 'student': student_auth.profile(sid) if sid else None}
+    return JSONResponse({'required': student_auth.enabled() or bool(web_security.public_origin()), 'student': student_auth.profile(sid) if sid and not student_auth.must_change(sid) else None, 'password_change_required':student_auth.must_change(sid) if sid else False},headers={'Cache-Control':'no-store'})
+
+
+@app.post('/api/auth/password')
+def student_password(request: Request, body: dict):
+    sid=student_auth.session_student(request.cookies.get(student_auth.COOKIE))
+    if sid is None:
+        return JSONResponse({'error':'سجّل الدخول أولًا.'},status_code=401)
+    try:
+        student_auth.change_password(sid,body.get('current_password'),body.get('new_password'))
+    except ValueError as exc:
+        return JSONResponse({'error':str(exc)},status_code=400)
+    response=JSONResponse({'ok':True},headers={'Cache-Control':'no-store'})
+    response.delete_cookie(student_auth.COOKIE,path='/')
+    return response
 
 
 @app.post('/api/auth/logout')
@@ -528,6 +549,8 @@ def chat_stream(body: dict):
     user_mid = None
     attachments = body.get("attachments") or []
     skip_user_save = bool(body.get("skip_user_save"))
+    if sid is not None and attachments:
+        return JSONResponse({'error':'المرفقات غير متاحة لحسابات الطلبة.'}, status_code=403)
     if not regenerate and not skip_user_save:
         names = [a.get("name") for a in attachments if a.get("name")]
         user_content = message + (("\n\n📎 " + "، ".join(names)) if names else "")

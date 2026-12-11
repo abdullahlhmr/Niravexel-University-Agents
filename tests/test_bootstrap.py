@@ -6,7 +6,7 @@ from unittest.mock import patch
 from contextlib import ExitStack
 from fastapi.testclient import TestClient
 from app import app
-from core import bootstrap, config, history, enrollment
+from core import student_auth, student_services, bootstrap, config, history, enrollment
 
 
 class BundledStartupTest(unittest.TestCase):
@@ -29,7 +29,8 @@ class BundledStartupTest(unittest.TestCase):
             with TestClient(app) as client:
                 for year in (1, 2, 3, 4):
                     record = next(p for p in records if p['study_year'] == year)
-                    response = client.post('/api/auth/login', json={'student_number': record['student_number']})
+                    student_auth.set_password(student_services.find_student(record['student_number']),'test-student-password',temporary=False)
+                    response = client.post('/api/auth/login', json={'student_number': record['student_number'],'password':'test-student-password'})
                     self.assertEqual(response.status_code, 200)
                     p = response.json()['student']
                     for key in ('name', 'student_number', 'cgpa', 'study_year', 'track', 'term'):

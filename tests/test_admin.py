@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from app import app
-from core import admin_auth, enrollment, history, student_services
+from core import student_auth, admin_auth, enrollment, history, student_services
 from core.roster_import import import_records
 
 
@@ -19,6 +19,7 @@ class AdminTest(unittest.TestCase):
         self.stack.enter_context(patch.object(admin_auth,'CREDENTIAL_PATH',folder/'admin.json'))
         self.stack.callback(lambda: history._conn.close() if history._conn else None)
         import_records([dict(student_number='950001', name='طالب اختبار الإدارة',study_year=3,track='SEC',cgpa=2.5,source='test',source_row=1)])
+        student_auth.set_password(student_services.find_student('950001'),'test-student-password',temporary=False)
         self.client=self.stack.enter_context(TestClient(app,client=('127.0.0.1',50001)))
         self.password='test-only-admin-password'
 
@@ -31,7 +32,7 @@ class AdminTest(unittest.TestCase):
     def test_unconfigured_student_cookie_and_cross_origin_are_not_authorized(self):
         self.assertFalse(self.client.get('/api/admin/me').json()['configured'])
         self.assertEqual(self.client.post('/api/admin/login',json={'password':'anything'}).status_code,400)
-        self.client.post('/api/auth/login',json={'student_number':'950001'})
+        self.client.post('/api/auth/login',json={'student_number':'950001','password':'test-student-password'})
         for route in ('overview','students','courses','students/950001'):
             self.assertEqual(self.client.get('/api/admin/'+route).status_code,401)
         self.login()
@@ -148,7 +149,7 @@ class AdminTest(unittest.TestCase):
         self.assertEqual(snapshot['name'],old['name'])
 
     def test_edit_requires_admin_and_same_origin(self):
-        self.client.post('/api/auth/login',json={'student_number':'950001'})
+        self.client.post('/api/auth/login',json={'student_number':'950001','password':'test-student-password'})
         self.assertEqual(self.client.get('/api/admin/edit/students/950001').status_code,401)
         self.assertEqual(self.client.post('/api/admin/edit/students/950001/save',json={}).status_code,401)
         self.login()
@@ -165,3 +166,40 @@ class AdminTest(unittest.TestCase):
         self.assertEqual(enrollment.get_profile(sid)['passed_courses'],['GEN211'])
         self.assertEqual(self.edit_request('courses','AI421',{'active':False}).status_code,200)
         self.assertNotIn('AI421',[c['code'] for c in enrollment.list_courses(student_id=sid)])
+
+    def test_password_lifecycle(self):
+        reset='/api/admin/students/950001/password-reset'
+        self.assertEqual(self.client.post(reset,json={}).status_code,401)
+        self.login()
+        first=self.client.post(reset,json={}).json()['temporary_password']
+        def login(password):
+            return self.client.post('/api/auth/login',json={'student_number':'950001','password':password})
+        self.assertEqual(login('').status_code,400)
+        self.assertEqual(login('test-student-password').status_code,400)
+        self.assertTrue(login(first).json()['password_change_required'])
+        self.assertIsNone(self.client.get('/api/auth/me').json()['student'])
+        self.assertEqual(self.client.get('/api/chats').status_code,403)
+        final='Student-private-passphrase'
+        for old,new in [('incorrect',final),(first,'short'),(first,first)]:
+            self.assertEqual(self.client.post('/api/auth/password',json={'current_password':old,'new_password':new}).status_code,400)
+        self.assertEqual(self.client.post('/api/auth/password',json={'current_password':first,'new_password':final}).status_code,200)
+        self.assertEqual(self.client.get('/api/chats').status_code,401)
+        self.assertEqual(login(first).status_code,400)
+        self.assertEqual(login(final).json()['student']['student_number'],'950001')
+        self.assertEqual(self.client.post('/api/settings',json={}).status_code,403)
+        second=self.client.post(reset,json={}).json()['temporary_password']
+        self.assertNotEqual(first,second)
+        self.assertEqual(self.client.get('/api/chats').status_code,401)
+        self.assertEqual(login(final).status_code,400)
+        self.assertNotIn(second,str(history._db().execute('SELECT * FROM student_credentials').fetchall()))
+
+    def test_public_login_and_origin(self):
+        with patch.dict('os.environ',{'NIRAVEXEL_PUBLIC_URL':'https://portal.example'}):
+            with TestClient(app,base_url='https://portal.example',client=('192.0.2.1',50002)) as client:
+                body={'student_number':'950001','password':'test-student-password'}
+                self.assertEqual(client.post('/api/auth/login',json=body,headers={'origin':'https://other.example'}).status_code,403)
+                response=client.post('/api/auth/login',json=body,headers={'origin':'https://portal.example'})
+                self.assertIn('Secure',response.headers['set-cookie'])
+                self.assertEqual(client.get('/api/chats').status_code,200)
+                self.assertEqual(client.get('/api/admin/overview').status_code,401)
+                self.assertEqual(client.get('/api/auth/me',headers={'host':'other.example'}).status_code,400)

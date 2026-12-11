@@ -2,14 +2,15 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from . import admin_auth, enrollment, history, student_auth, student_services, tuition
-from . import admin_edit
+from . import admin_edit, web_security
+import secrets
 
 
 def local_only(request: Request):
-    if not request.client or request.client.host not in ('127.0.0.1', '::1'):
+    if not web_security.public_origin() and (not request.client or request.client.host not in ('127.0.0.1', '::1')):
         raise HTTPException(403, 'لوحة الإدارة متاحة من الجهاز المشغّل فقط.')
     origin = request.headers.get('origin')
-    if origin and origin != str(request.base_url).rstrip('/'):
+    if not web_security.same_origin(request):
         raise HTTPException(403, 'مصدر الطلب غير مسموح.')
 
 
@@ -60,11 +61,11 @@ def me(request: Request):
 @router.post('/login')
 def login(request: Request, body: dict):
     try:
-        token = admin_auth.login(body.get('password', ''), request.client.host)
+        token = admin_auth.login(body.get('password', ''), request.client.host if request.client else "proxy")
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     response = JSONResponse({'ok': True})
-    response.set_cookie(admin_auth.COOKIE, token, httponly=True, samesite='strict', secure=request.url.scheme == 'https', max_age=14400)
+    response.set_cookie(admin_auth.COOKIE, token, httponly=True, samesite='strict', secure=bool(web_security.public_origin()) or request.url.scheme == 'https', max_age=14400)
     return response
 
 
@@ -140,3 +141,13 @@ def courses(q: str = Query('', max_length=100), page: int = Query(1, ge=1)):
         total = conn.execute('SELECT COUNT(*) FROM course_catalog WHERE ' + where, args).fetchone()[0]
         rows = conn.execute('SELECT code FROM course_catalog WHERE ' + where + ' ORDER BY code LIMIT 25 OFFSET ?', (*args, (page-1)*25)).fetchall()
         return {'items': [enrollment.get_course(r[0]) for r in rows], 'total':total, 'page':page, 'page_size':25}
+
+
+@router.post('/students/{number}/password-reset', dependencies=[Depends(require_admin)])
+def reset_student_password(number: str):
+    with history._lock:
+        student(number)
+        sid=student_services.find_student(number)
+        password=secrets.token_urlsafe(18)
+        student_auth.set_password(sid,password,temporary=True)
+        return {'temporary_password':password,'student_number':number}
